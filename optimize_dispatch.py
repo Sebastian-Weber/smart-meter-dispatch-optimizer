@@ -17,6 +17,9 @@ URL = os.getenv("ODOO_URL")
 DB = os.getenv("ODOO_DB")
 USERNAME = os.getenv("ODOO_USER")
 API_KEY = os.getenv("ODOO_API_KEY")
+TEST_TECH_LUKAS_EMAIL = os.getenv(
+    "TEST_TECH_LUKAS_EMAIL", "lukas.test@example.com"
+)
 
 # Geodaten-Mapping für realistische Distanz-Optimierung (Raum Köln/NRW)
 REGION_COORDS = {
@@ -25,7 +28,6 @@ REGION_COORDS = {
     "Köln-Ehrenfeld": (50.9485, 6.9178),
     "Bonn": (50.7374, 7.0982),
 }
-
 
 def calculate_distance_km(coord1, coord2):
   R = 6371.0
@@ -37,7 +39,6 @@ def calculate_distance_km(coord1, coord2):
       + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
   )
   return round(R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 1)
-
 
 def run_optimizer(auto_assign_in_odoo=False):
   try:
@@ -95,16 +96,23 @@ def run_optimizer(auto_assign_in_odoo=False):
     resources = snapshot["resources"]
     slots = snapshot["slots"]
 
-  # Techniker-Profil mit Start-Standort anreichern (Simulation Stammdaten)
+  # Techniker-Profil mit Start-Standort & Test-Account-Info anreichern
   base_locations = ["Köln-Kalk", "Köln-Ehrenfeld", "Bonn"]
   tech_profiles = {}
   for idx, res in enumerate(resources):
     loc = base_locations[idx % len(base_locations)]
+    # Verknüpft den angelegten Odoo-Test-User für Lukas
+    test_email = (
+        TEST_TECH_LUKAS_EMAIL
+        if "Lukas" in res["name"]
+        else f"{res['name'].split()[0].lower()}@example.com"
+    )
     tech_profiles[res["id"]] = {
         "id": res["id"],
         "name": res["name"],
         "base_location": loc,
         "coords": REGION_COORDS[loc],
+        "email": test_email,
         "assigned_slots": [],
     }
 
@@ -154,12 +162,12 @@ def run_optimizer(auto_assign_in_odoo=False):
     for tech in tech_profiles.values():
       dist_km = calculate_distance_km(tech["coords"], target_coords)
       workload = len(tech["assigned_slots"])
-      # Score: Niedriger ist besser (gewichtet Distanz + aktuelle Auslastung)
       score = round(dist_km + (workload * 5.0), 1)
       candidates.append({
           "id": tech["id"],
           "name": tech["name"],
           "base": tech["base_location"],
+          "email": tech["email"],
           "distance_km": dist_km,
           "current_jobs": workload,
           "score": score,
@@ -175,57 +183,136 @@ def run_optimizer(auto_assign_in_odoo=False):
           f" Score: {c['score']}"
       )
 
-    winner = candidates[0]
-    print(
-        f"\n   ✅ EMPFEHLUNG: Zuweisung an **{winner['name']}** (kürzeste"
-        f" Anfahrt: {winner['distance_km']} km)."
-    )
-
-    # UX-Workflow: Human-in-the-Loop statt Zwangszuweisung
-    print(f"\n   📱 UX-WORKFLOW (1-Klick-Anfrage an {winner['name']}):")
-    print(
-        f"      Push-Nachricht: 'Hi {winner['name'].split()[0]}, Notfall-Einsatz"
-        f" in {customer_name} ({winner['distance_km']} km entfernt) im"
-        f" Zeitfenster {open_slot['start_datetime'][11:16]}-"
-        f"{open_slot['end_datetime'][11:16]} Uhr. Kannst du übernehmen?'"
-    )
-    print(
-        "      Aktionen im Techniker-UI: [ ✅ Einsatz annehmen ]  [ ❌"
-        " Ablehnen (Nächster Kandidat) ]"
-    )
-
-    # Optional: Als unverbindlichen Entwurf ('1_draft') in Odoo vormerken
-    if auto_assign_in_odoo and URL:
-      ux_status_title = (
-          f"[ANGEFRAGT: {winner['name']}] {customer_name} ({role_name})"
-      )
-      models.execute_kw(
-          DB,
-          uid,
-          API_KEY,
-          "planning.slot",
-          "write",
-          [
-              [open_slot["id"]],
-              {
-                  "resource_ids": [(6, 0, [winner["id"]])],
-                  "state": (
-                      "1_draft"
-                  ),  # Bewusst NICHT 'published', bis Techniker bestätigt!
-                  "name": ux_status_title,
-              },
-          ],
+    # Interaktive UX-Simulation: Was passiert bei Annahme vs. Ablehnung?
+    assigned = False
+    for rank, candidate in enumerate(candidates, 1):
+      print(
+          f"\n   📱 UX-WORKFLOW (Stufe {rank} – 1-Klick-Anfrage an"
+          f" {candidate['name']}):"
       )
       print(
-          f"\n   🔄 ODOO-UPDATE: Einsatz #{open_slot['id']} wurde als"
-          " Entwurf ('1_draft') vorgemerkt."
-      )
-      print(
-          f"      -> Sichtbar für Disposition als '{ux_status_title}', aber"
-          " noch nicht verbindlich im Kalender veröffentlicht."
+          f"      Push-Nachricht: 'Hi {candidate['name'].split()[0]},"
+          f" Notfall-Einsatz bei {customer_name} ({candidate['distance_km']} km"
+          f" entfernt) am {open_slot['start_datetime'][:10]} ("
+          f"{open_slot['start_datetime'][11:16]}-"
+          f"{open_slot['end_datetime'][11:16]} Uhr). Kannst du übernehmen?'"
       )
 
+      # Vormerkung als Entwurf ('1_draft') in Odoo schreiben
+      if auto_assign_in_odoo and URL:
+        draft_title = (
+            f"[ANGEFRAGT: {candidate['name']}] {customer_name} ({role_name})"
+        )
+        models.execute_kw(
+            DB,
+            uid,
+            API_KEY,
+            "planning.slot",
+            "write",
+            [
+                [open_slot["id"]],
+                {
+                    "resource_ids": [(6, 0, [candidate["id"]])],
+                    "state": "1_draft",
+                    "name": draft_title,
+                },
+            ],
+        )
+        print(
+            f"      🔄 Odoo-Status: Vorgemerkt für {candidate['name']} als"
+            " Entwurf ('1_draft')."
+        )
+
+      # Simuliere Reaktion des Technikers im Terminal
+      choice = (
+          input(
+              f"      👉 Reaktion von {candidate['name']} simulieren ([j] ="
+              " ✅ Annehmen / [n] = ❌ Ablehnen): "
+          )
+          .strip()
+          .lower()
+      )
+
+      if choice == "j":
+        print(f"\n   🎉 {candidate['name']} hat den Einsatz ANGENOMMEN!")
+        print(
+            f"      -> Automatische Kunden-Info an {customer_name}: 'Ihr"
+            f" Techniker {candidate['name']} ist bestätigt.'"
+        )
+        if auto_assign_in_odoo and URL:
+          state_info = models.execute_kw(
+              DB,
+              uid,
+              API_KEY,
+              "planning.slot",
+              "fields_get",
+              [["state"]],
+              {"attributes": ["selection"]},
+          )
+          valid_states = [s[0] for s in state_info["state"]["selection"]]
+          published_state = next(
+              (s for s in valid_states if "publish" in s or s != "1_draft"),
+              "2_published",
+          )
+
+          confirmed_title = (
+              f"[BESTÄTIGT: {candidate['name']}] {customer_name} ({role_name})"
+          )
+          models.execute_kw(
+              DB,
+              uid,
+              API_KEY,
+              "planning.slot",
+              "write",
+              [
+                  [open_slot["id"]],
+                  {
+                      "resource_ids": [(6, 0, [candidate["id"]])],
+                      "state": published_state,
+                      "name": confirmed_title,
+                  },
+              ],
+          )
+          print(
+              f"      ✅ ODOO LIVE-UPDATE: Einsatz #{open_slot['id']} steht"
+              f" jetzt als VERÖFFENTLICHT ('{published_state}') bei"
+              f" {candidate['name']}!"
+          )
+          print(
+              "      📧 Odoo-Benachrichtigung & PDF-Planungsbericht"
+              f" verknüpft mit Test-Account: {candidate['email']}"
+          )
+        assigned = True
+        break
+      else:
+        print(
+            f"      ⚠️ {candidate['name']} hat ABGELEHNT. Eskaliere automatisch"
+            " an nächsten Kandidaten..."
+        )
+
+    if not assigned:
+      print(
+          "\n   🚨 ESKALATION AN DISPOSITION: Alle Kandidaten haben abgelehnt"
+          " – manuelle Umplanung mit Kunden nötig!"
+      )
+      if auto_assign_in_odoo and URL:
+        models.execute_kw(
+            DB,
+            uid,
+            API_KEY,
+            "planning.slot",
+            "write",
+            [
+                [open_slot["id"]],
+                {
+                    "resource_ids": [(5, 0, 0)],
+                    "state": "1_draft",
+                    "name": f"[MANUELLE KLÄRUNG NÖTIG] {customer_name}",
+                },
+            ],
+        )
 
 if __name__ == "__main__":
-  # Zuerst als reine Entscheidungshilfe (Dry-Run) ausführen:
-  run_optimizer(auto_assign_in_odoo=False)
+
+  # Mit True starten, damit du das Ergebnis live in deinem Odoo-Kalender siehst!
+  run_optimizer(auto_assign_in_odoo=True)
