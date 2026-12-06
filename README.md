@@ -3,16 +3,37 @@
 Ein datengestützter Prototyp zur automatisierten Einsatz- und Umplanung von Service-Techniker:innen im Smart-Meter-Rollout – entwickelt auf Basis der **Odoo 20.0 XML-RPC API** und Python.
 
 ## 🎯 Hintergrund & Problemstellung
-Im operativen Alltag der Techniker-Disposition (Field Service Management) führen kurzfristige Ausfälle oder Terminverschiebungen schnell zu unproduktiven Leerfahrten und Verzögerungen beim Smart-Meter-Rollout. 
+Im operativen Alltag der Techniker-Disposition (Field Service Management) führen kurzfristige Ausfälle, Terminverschiebungen oder unerwartete Hindernisse vor Ort schnell zu unproduktiven Leerfahrten und Verzögerungen beim Smart-Meter-Rollout. 
 
-Dieses Projekt demonstriert, wie Disponent:innen durch eine Kombination aus **ERP-Live-Daten (Odoo)**, **Geodaten-Analyse** und **klarer Entscheidungsunterstützung** offene Einsätze in Sekunden optimal neu zuweisen können – und dient gleichzeitig als Diskussionsgrundlage für eine nutzerzentrierte Prozessgestaltung im Außendienst.
+Dieses Projekt demonstriert am konkreten Szenario eines **kurzfristigen Techniker-Ausfalls**, wie Disponent:innen durch eine Kombination aus **ERP-Live-Daten (Odoo)**, **Geodaten-Analyse** und **klarer Entscheidungsunterstützung** offene Einsätze in Sekunden optimal neu zuweisen können – und dient gleichzeitig als strukturierte Diskussionsgrundlage für eine nutzerzentrierte Prozessgestaltung im Außendienst.
 
-## ✨ Funktionen
+## ✨ Funktionen des Prototyps
 * **Odoo 20.0 Live-Integration:** Authentifizierung und Abruf von Ressourcen (`resource.resource`) und Schichten (`planning.slot`) über die offene XML-RPC-Schnittstelle.
 * **Automatisches Engpass- & Ausfall-Detection:** Erkennt ungeplante/offene Einsätze inklusive Kundenstandort und benötigter Qualifikation (z. B. *Smart-Meter-Installation*).
 * **Geodaten- & Kapazitäts-Scoring:** Berechnet die Anfahrtsdistanz (Haversine-Formel) sowie die aktuelle Auslastung der verfügbaren Techniker:innen im Einsatzgebiet (z. B. Raum Köln/Bonn).
 * **Human-in-the-Loop Simulation & Live-Writeback:** Erstellt ein transparentes Ranking für die Disposition, simuliert eine zweistufige Rückfrage-Logik und kann die Zuweisung live ins Odoo-ERP zurückschreiben.
 * **Offline-Snapshot-Fallback:** Speichert automatisch einen anonymisierten JSON-Snapshot (`odoo_snapshot.json`), sodass das Tool auch ohne aktive ERP-Instanz reproduzierbar ausgeführt werden kann.
+
+## 🔄 Ganzheitlicher Best-Practice-Workflow (End-to-End-Prozessdesign)
+Damit die Einsatzplanung beim Wachstum eines Techniker-Teams nicht nur verwaltet, sondern aktiv verbessert und automatisiert wird, verbindet das Konzept **Prozess-UX**, **Operative Disposition** und **Data Analytics** in vier Phasen:
+
+### 1. Prävention vor dem Einsatz (Kunden-UX & Vorab-Check)
+* **Digitaler Vorab-Check (z. B. Foto vom Zählerschrank):** Kund:innen laden bereits bei der Terminbuchung ein Foto des Zählerschranks und der Einbausituation hoch.
+* **Nutzen im Feld:** Überraschungen vor Ort (veraltete Technik, Platzmangel, fehlender Mobilfunkempfang für das Smart-Meter-Gateway) werden vorab erkannt – dadurch lassen sich realistischere Zeitfenster planen und die richtige Hardware (Zählertyp, Antennen) direkt einpacken.
+
+### 2. Intelligentes Scoring bei Ausfällen & Umplanungen (Real-World Constraints)
+Während der aktuelle Prototyp Distanz und offene Terminanzahl berechnet, fließen in einer ausgebauten Dispositions-Logik weitere operative Faktoren ein:
+* **Auftragskomplexität & Erfahrungswerte:** Unterscheidung zwischen Standard-Tausch (z. B. Neubau, 45 Min.) und komplexem Einbau (Altbau/Keller, 2–3 Std.) inklusive des Erfahrungslevels der jeweiligen Techniker:innen.
+* **Chain-Routing (Vorher-Nachher-Kette):** Berücksichtigung nicht nur der Anfahrt *zum* Notfall-Kunden, sondern auch der Weiterfahrt *zum anschließenden Folgetermin* sowie realer Verkehrsengpässe (z. B. Rheinbrücken/Rushhour im Raum Köln/NRW).
+* **Zeitfenster & Kunden-Flexibilität:** Gewichtung zwischen harten Terminfenstern (Kunde hat sich freigenommen) und flexiblen Zeitfenstern (Homeoffice), unter Einhaltung von Pausen- und Arbeitszeiten.
+* **Material- & Qualifikations-Match:** Abgleich, ob der Ersatz-Techniker die nötige Zertifizierung und den passenden Smart-Meter-Typ aktuell im Fahrzeug mitführt.
+
+### 3. Human-in-the-Loop statt „Termine reindrücken“ (Techniker-UX)
+* **Frust minimieren durch Mitsprache:** Techniker:innen bekommen kurzfristige Umplanungen nicht ungefragt und verbindlich in den Kalender gedrückt, sondern erhalten zunächst eine transparente Anfrage mit Kontext (Entfernung, geschätzte Dauer, Zeitfenster).
+* **Proaktive Kundenkommunikation:** Erst nach Bestätigung durch den Techniker wird der Termin verbindlich veröffentlicht und der Kunde transparent informiert – bei Absage eskaliert das System automatisch an den nächsten Kandidaten oder zurück an die Disposition.
+
+### 4. Kontinuierliche Prozessverbesserung (Data Analytics)
+* **Engpässe messbar machen:** Auswertung wiederkehrender Muster aus den ERP-Daten (z. B. *Welche Regionen, Uhrzeiten oder Gebäudetypen führen am häufigsten zu Verspätungen oder Terminabbrüchen?*), um Pufferzeiten und Checklisten gemeinsam mit dem Team datenbasiert nachzuschärfen.
 
 ## 🧪 Test-Setup & ERP-Simulation (Odoo 20.0)
 Um den End-to-End-Prozess aus beiden Perspektiven (Disposition & Außendienst) realistisch nachzustellen, wurde in einer Odoo-20.0-Testinstanz folgendes Setup aufgebaut und getestet:
@@ -57,3 +78,4 @@ Während der Umsetzung dieses Prototyps zeigte sich eine zentrale Usability-Lüc
    ```bash
    python optimize_dispatch.py
    ```
+
