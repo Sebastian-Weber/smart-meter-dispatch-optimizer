@@ -181,19 +181,48 @@ def run_optimizer(auto_assign_in_odoo=False):
         f" Anfahrt: {winner['distance_km']} km)."
     )
 
-    # Optional: Direkt in Odoo zurückschreiben!
+    # UX-Workflow: Human-in-the-Loop statt Zwangszuweisung
+    print(f"\n   📱 UX-WORKFLOW (1-Klick-Anfrage an {winner['name']}):")
+    print(
+        f"      Push-Nachricht: 'Hi {winner['name'].split()[0]}, Notfall-Einsatz"
+        f" in {customer_name} ({winner['distance_km']} km entfernt) im"
+        f" Zeitfenster {open_slot['start_datetime'][11:16]}-"
+        f"{open_slot['end_datetime'][11:16]} Uhr. Kannst du übernehmen?'"
+    )
+    print(
+        "      Aktionen im Techniker-UI: [ ✅ Einsatz annehmen ]  [ ❌"
+        " Ablehnen (Nächster Kandidat) ]"
+    )
+
+    # Optional: Als unverbindlichen Entwurf ('1_draft') in Odoo vormerken
     if auto_assign_in_odoo and URL:
+      ux_status_title = (
+          f"[ANGEFRAGT: {winner['name']}] {customer_name} ({role_name})"
+      )
       models.execute_kw(
           DB,
           uid,
           API_KEY,
           "planning.slot",
           "write",
-          [[open_slot["id"]], {"resource_ids": [(6, 0, [winner["id"]])]}],
+          [
+              [open_slot["id"]],
+              {
+                  "resource_ids": [(6, 0, [winner["id"]])],
+                  "state": (
+                      "1_draft"
+                  ),  # Bewusst NICHT 'published', bis Techniker bestätigt!
+                  "name": ux_status_title,
+              },
+          ],
       )
       print(
-          f"   🔄 LIVE-UPDATE: Einsatz #{open_slot['id']} wurde in Odoo"
-          f" erfolgreich {winner['name']} zugewiesen!"
+          f"\n   🔄 ODOO-UPDATE: Einsatz #{open_slot['id']} wurde als"
+          " Entwurf ('1_draft') vorgemerkt."
+      )
+      print(
+          f"      -> Sichtbar für Disposition als '{ux_status_title}', aber"
+          " noch nicht verbindlich im Kalender veröffentlicht."
       )
 
 
