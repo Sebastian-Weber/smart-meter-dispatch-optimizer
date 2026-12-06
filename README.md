@@ -20,6 +20,18 @@ Um den End-to-End-Prozess aus beiden Perspektiven (Disposition & Außendienst) r
 * **Rollen-, Rechte- & Kalender-Test:** Für den Test-Techniker *Lukas* wurde ein eigener Odoo-Benutzerzugang über E-Mail-Einladung angelegt und mit seiner Planungs-Ressource verknüpft, um die reduzierte Einzelansicht (`Mein Schichtplan`) im Vergleich zur Disponenten-Gesamtansicht zu validieren.
 * **Status- & Benachrichtigungs-Flow (`1_draft` vs. `published`):** Verifizierung des Standard-Verhaltens in Odoo – Entwürfe (`1_draft`) bleiben für Techniker:innen im Feld verborgen, während veröffentlichte Schichten (`published`) verbindlich im Kalender erscheinen und automatisch eine Benachrichtigungs-E-Mail inklusive PDF-Planungsbericht auslösen.
 
+### 📸 Visuelle Dokumentation (End-to-End-Simulation)
+
+| 1. Ressourcen & Planungs-Entwurf (`1_draft`) | 2. Disponenten-Sicht & Integrierter Chat |
+| :---: | :---: |
+| ![Odoo Planungs-Entwurf](assets/1-mock-ressources-technicians-created.jpg) | ![Disponenten-Board und Chat](assets/3_mock-techniker-lukas-calendar.jpg) |
+| *Techniker-Ressourcen & schraffierte Vormerkung im Kalender* | *Gesamtübersicht mit Odoo-Discuss-Chat an Lukas* |
+
+| 3. Automatisierter E-Mail- & PDF-Versand | 4. Test-Techniker Setup (Odoo Benutzer) |
+| :---: | :---: |
+| ![Odoo E-Mail Benachrichtigung](assets/2_mock-techniker.lukas-odoo-account-confirmation-email-received.jpg) | ![Odoo Test-User Lukas](assets/4_mock-user-lukas-technician-profile.jpg) |
+| *Automatischer Schichtplan-Bericht bei Veröffentlichung* | *Anlage & Rechtevergabe für Test-Techniker Lukas* |
+
 ## 🔍 UX-Erkenntnisse & Diskussionsgrundlage (UX Research vor UI-Entwicklung)
 Während der Umsetzung dieses Prototyps zeigte sich eine zentrale Usability-Lücke im Standard-ERP:
 * **Einseitige Benachrichtigung statt interaktiver Rückfrage:** Standard-Odoo unterscheidet lediglich zwischen unsichtbaren Entwürfen (`1_draft`) und verbindlich veröffentlichten Schichten (`published`, inkl. E-Mail/PDF). Eine gezielte, unverbindliche 1:1-Rückfrage an einen einzelnen Techniker bei kurzfristigen Umplanungen existiert out-of-the-box nicht.
