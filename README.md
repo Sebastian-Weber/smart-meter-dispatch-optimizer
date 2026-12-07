@@ -15,15 +15,6 @@ Der Prototyp verbindet Live-Daten aus Odoo mit einer Auswertung von Entfernung u
 3. Daraus entsteht ein Ranking, das die Disposition prüft, bevor die Zuweisung ins ERP zurückgeschrieben wird.
 4. Damit das Tool auch ohne laufende Odoo-Instanz funktioniert, speichert es einen anonymisierten Snapshot in `odoo_snapshot.json`.
 
-## 🔭 Ausblick
-
-Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. In der Praxis spielen weitere Faktoren eine Rolle, aus denen sich folgende Fragen ergeben:
-
-1. **Vorab-Check:** Lassen sich Probleme vor Ort vermeiden, wenn Kund:innen schon bei der Buchung ein Foto ihres Zählerschranks hochladen?
-2. **Erweitertes Scoring:** Wie lassen sich Auftragsart (Neubau oder Altbau), Folgetermin, Verkehr, Zeitfenster der Kund:innen und Material im Fahrzeug in das Ranking einbeziehen?
-3. **Datenanalyse:** In welchen Regionen, zu welchen Uhrzeiten oder bei welchen Gebäudetypen kommt es laut ERP-Daten häufig zu Verspätungen?
-4. **Rückfrage statt Zuweisung:** Wie können Techniker:innen eine Umplanung erst bestätigen, bevor der Termin veröffentlicht und der Kunde informiert wird?
-
 ## 📋 Test-Setup und Exploration in Odoo 20.0
 
 ### 1. Techniker:innen anlegen
@@ -77,6 +68,15 @@ Odoo kennt im Standard nur zwei Zustände: Entweder ist eine Schicht ein unsicht
 * Wie sieht ihr Ablauf zwischen zwei Einsätzen aus, und wie viel Zeit und Empfang haben sie dann?
 * Über welchen Kanal bekommen sie Rückfragen am liebsten, per Anruf, im Odoo-Chat, über einen Messenger oder als Push-Nachricht?
 * Wie viel Mitsprache wünschen sie sich, und ab wann ist eine direkte Zuweisung für alle einfacher?
+
+## 🔭 Ausblick
+
+Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. In der Praxis spielen weitere Faktoren eine Rolle, aus denen sich folgende Fragen ergeben:
+
+1. **Vorab-Check:** Lassen sich Probleme vor Ort vermeiden, wenn Kund:innen schon bei der Buchung ein Foto ihres Zählerschranks hochladen?
+2. **Erweitertes Scoring:** Wie lassen sich Auftragsart (Neubau oder Altbau), Folgetermin, Verkehr, Zeitfenster der Kund:innen und Material im Fahrzeug in das Ranking einbeziehen?
+3. **Datenanalyse:** In welchen Regionen, zu welchen Uhrzeiten oder bei welchen Gebäudetypen kommt es laut ERP-Daten häufig zu Verspätungen?
+4. **Rückfrage statt Zuweisung:** Wie können Techniker:innen eine Umplanung erst bestätigen, bevor der Termin veröffentlicht und der Kunde informiert wird?
 
 ## 🛠️ Technik
 
