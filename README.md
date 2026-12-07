@@ -1,6 +1,6 @@
 # 🚀 Smart-Meter Dispatch Assistant
 
-**Ausfallplanung mit Odoo**
+**Terminausfallplanung mit Odoo**
 
 Dieser Prototyp plant Einsätze von Service-Techniker:innen im Smart-Meter-Rollout automatisch um, wenn jemand kurzfristig ausfällt.
 
