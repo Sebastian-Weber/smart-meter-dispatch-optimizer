@@ -17,51 +17,9 @@ Der Prototyp verbindet Live-Daten aus Odoo mit einer Auswertung von Entfernung u
 3. Daraus entsteht ein Ranking, nach dem das Skript die Techniker:innen der Reihe nach anfragt und den Einsatz in Odoo als Entwurf vormerkt. Sagt jemand zu, wird die Schicht veröffentlicht. Sagen alle ab, geht der Einsatz zurück an die Disposition.
 4. Bei jeder Verbindung speichert das Skript die geladenen Daten in `odoo_snapshot.json`. Damit es auch ohne Odoo-Instanz läuft, liegt im Repo ein Snapshot mit fiktiven Testdaten.
 
-## 📋 Test-Setup und Exploration in Odoo 20.0
+## 📋 Test-Setup in Odoo 20.0
 
-### 1. Techniker:innen anlegen
-
-In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn angelegt (Lukas, Max und Sarah), die alle die Qualifikation `Smart-Meter-Installation` haben. Für Lukas wurde ein Einsatz als Entwurf eingeplant.
-
-<p>
-  <img src="assets/1_mock-ressources-technicians-created.jpg" alt="Techniker-Ressourcen und Planungsentwurf in Odoo" width="600"><br>
-  <em>Planungsansicht mit Lukas, Max und Sarah und einem schraffierten Entwurf für Lukas</em>
-</p>
-
-<br>
-
-### 2. Benutzerzugang für Lukas
-
-Für Lukas wurde ein eigener Benutzerzugang angelegt, per E-Mail eingeladen und mit seiner Planungsressource verknüpft. So lässt sich prüfen, wie sich seine Ansicht (`Mein Schichtplan`) von der Gesamtansicht der Disposition unterscheidet.
-
-<p>
-  <img src="assets/4_mock-user-lukas-technician-profile.jpg" alt="Benutzerprofil des Test-Technikers Lukas" width="600"><br>
-  <em>Benutzerprofil von Lukas mit Status "Eingeladen" und Rolle "User"</em>
-</p>
-
-<br>
-
-### 3. Disponentensicht mit Chat
-
-In der Gesamtansicht sehen Disponent:innen alle Techniker:innen und ihre Einsätze. Über den integrierten Chat können sie Lukas direkt anschreiben, eine Rückfrage zu einem bestimmten Einsatz ist damit aber nicht verknüpft.
-
-<p>
-  <img src="assets/3_mock-techniker-lukas-calendar.jpg" alt="Disponentensicht mit Odoo-Chat an Lukas" width="600"><br>
-  <em>Gesamtansicht der Disposition mit geöffnetem Chat an Lukas</em>
-</p>
-
-<br>
-
-### 4. Schicht veröffentlichen
-
-Anschließend wurde die Schicht veröffentlicht. Dabei hat sich herausgestellt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`2_published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen.
-
-<p>
-  <img src="assets/2_mock-techniker.lukas-odoo-account-confirmation-email-received.jpg" alt="Benachrichtigung per E-Mail mit PDF-Planungsbericht" width="600"><br>
-  <em>E-Mail "Neue Schicht" mit angehängtem Planungsbericht als PDF</em>
-</p>
-
-<br>
+In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn mit der Qualifikation `Smart-Meter-Installation` angelegt, für Lukas zusätzlich ein eigener Benutzerzugang. Beim Testen hat sich gezeigt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`2_published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen. Über den integrierten Chat lassen sich Techniker:innen zwar direkt anschreiben, eine Rückfrage zu einem bestimmten Einsatz ist damit aber nicht verknüpft.
 
 ## 🔄 Ablauf: Vom Anruf bis zur Zusage
 
