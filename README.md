@@ -24,7 +24,7 @@ Der Prototyp verbindet Live-Daten aus Odoo mit einer Auswertung von Entfernung u
 In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn angelegt (Lukas, Max und Sarah), die alle die Qualifikation `Smart-Meter-Installation` haben. Für Lukas wurde ein Einsatz als Entwurf eingeplant.
 
 <p>
-  <img src="assets/1-mock-ressources-technicians-created.jpg" alt="Techniker-Ressourcen und Planungsentwurf in Odoo" width="600"><br>
+  <img src="assets/1_mock-ressources-technicians-created.jpg" alt="Techniker-Ressourcen und Planungsentwurf in Odoo" width="600"><br>
   <em>Planungsansicht mit Lukas, Max und Sarah und einem schraffierten Entwurf für Lukas</em>
 </p>
 
@@ -59,6 +59,17 @@ Anschließend wurde die Schicht veröffentlicht. Dabei hat sich herausgestellt, 
 <p>
   <img src="assets/2_mock-techniker.lukas-odoo-account-confirmation-email-received.jpg" alt="Benachrichtigung per E-Mail mit PDF-Planungsbericht" width="600"><br>
   <em>E-Mail "Neue Schicht" mit angehängtem Planungsbericht als PDF</em>
+</p>
+
+<br>
+
+### 5. Ausfall simulieren und Skript ausführen
+
+Um einen kurzfristigen Ausfall nachzustellen, wurde Lukas aus dem Einsatz bei Familie Lindner (Köln-Deutz) herausgenommen, sodass der Einsatz wieder offen war. Anschließend wurde `optimize_dispatch.py` gestartet. Das Skript erstellt ein Ranking der Techniker:innen und fragt sie der Reihe nach an. Im Terminal lässt sich simulieren, ob jemand zusagt oder absagt.
+
+<p>
+  <img src="assets/5_mock-dispatch-assistant-terminal-ranking.jpg" alt="Terminalausgabe mit Ranking und Anfrage an die Techniker:innen" width="600"><br>
+  <em>Ranking nach Entfernung und Auslastung, Absage von Lukas und Zusage von Max</em>
 </p>
 
 <br>
