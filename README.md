@@ -26,15 +26,23 @@ Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. 
 
 ## 🧪 Test-Setup und Exploration in Odoo 20.0
 
-In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn angelegt (Lukas, Max und Sarah), die alle die Qualifikation `Smart-Meter-Installation` haben. Für Lukas wurde zusätzlich ein eigener Benutzerzugang eingerichtet, um zu prüfen, wie sich seine Ansicht (`Mein Schichtplan`) von der Gesamtansicht der Disposition unterscheidet. Dabei hat sich herausgestellt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen.
+In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn angelegt (Lukas, Max und Sarah), die alle die Qualifikation `Smart-Meter-Installation` haben.
 
-| 1. Techniker:innen und Planungsentwurf | 2. Benutzerzugang für Lukas |
-| :--- | :--- |
-| ![Techniker-Ressourcen und Planungsentwurf in Odoo](assets/1-mock-ressources-technicians-created.jpg) | ![Benutzerprofil des Test-Technikers Lukas](assets/4_mock-user-lukas-technician-profile.jpg) |
+![Techniker-Ressourcen und Planungsentwurf in Odoo](assets/1-mock-ressources-technicians-created.jpg)
+*Techniker:innen mit schraffiertem Planungsentwurf für Lukas*
 
-| 3. Disponentensicht mit Chat an Lukas | 4. E-Mail mit PDF-Bericht nach Veröffentlichung |
-| :--- | :--- |
-| ![Disponentensicht mit Odoo-Chat an Lukas](assets/3_mock-techniker-lukas-calendar.jpg) | ![Benachrichtigung per E-Mail mit PDF-Schichtplan](assets/2_mock-techniker.lukas-odoo-account-confirmation-email-received.jpg) |
+Für Lukas wurde zusätzlich ein eigener Benutzerzugang eingerichtet, um zu prüfen, wie sich seine Ansicht (`Mein Schichtplan`) von der Gesamtansicht der Disposition unterscheidet.
+
+![Benutzerprofil des Test-Technikers Lukas](assets/4_mock-user-lukas-technician-profile.jpg)
+*Benutzerzugang für Lukas mit Rolle User*
+
+![Disponentensicht mit Odoo-Chat an Lukas](assets/3_mock-techniker-lukas-calendar.jpg)
+*Gesamtansicht der Disposition mit Chat an Lukas*
+
+Dabei hat sich herausgestellt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen.
+
+![Benachrichtigung per E-Mail mit PDF-Planungsbericht](assets/2_mock-techniker.lukas-odoo-account-confirmation-email-received.jpg)
+*E-Mail mit Planungsbericht nach der Veröffentlichung*
 
 ## 🔍 Was mir beim Testen aufgefallen ist
 
