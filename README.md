@@ -28,39 +28,47 @@ Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. 
 
 ### 1. Techniker:innen anlegen
 
-<p align="center">
+<p>
   <img src="assets/1-mock-ressources-technicians-created.jpg" alt="Techniker-Ressourcen und Planungsentwurf in Odoo" width="600"><br>
   <em>Planungsansicht mit Lukas, Max und Sarah und einem schraffierten Entwurf für Lukas</em>
 </p>
 
 In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn angelegt (Lukas, Max und Sarah), die alle die Qualifikation `Smart-Meter-Installation` haben. Für Lukas wurde ein Einsatz als Entwurf eingeplant.
 
+<br>
+
 ### 2. Benutzerzugang für Lukas
 
-<p align="center">
+<p>
   <img src="assets/4_mock-user-lukas-technician-profile.jpg" alt="Benutzerprofil des Test-Technikers Lukas" width="600"><br>
   <em>Benutzerprofil von Lukas mit Status "Eingeladen" und Rolle "User"</em>
 </p>
 
 Für Lukas wurde ein eigener Benutzerzugang angelegt, per E-Mail eingeladen und mit seiner Planungsressource verknüpft. So lässt sich prüfen, wie sich seine Ansicht (`Mein Schichtplan`) von der Gesamtansicht der Disposition unterscheidet.
 
+<br>
+
 ### 3. Disponentensicht mit Chat
 
-<p align="center">
+<p>
   <img src="assets/3_mock-techniker-lukas-calendar.jpg" alt="Disponentensicht mit Odoo-Chat an Lukas" width="600"><br>
   <em>Gesamtansicht der Disposition mit geöffnetem Chat an Lukas</em>
 </p>
 
 In der Gesamtansicht sieht die Disposition alle Techniker:innen und ihre Einsätze. Über den integrierten Chat kann sie Lukas direkt anschreiben, eine Rückfrage zu einem bestimmten Einsatz ist damit aber nicht verknüpft.
 
+<br>
+
 ### 4. Schicht veröffentlichen
 
-<p align="center">
+<p>
   <img src="assets/2_mock-techniker.lukas-odoo-account-confirmation-email-received.jpg" alt="Benachrichtigung per E-Mail mit PDF-Planungsbericht" width="600"><br>
   <em>E-Mail "Neue Schicht" mit angehängtem Planungsbericht als PDF</em>
 </p>
 
 Anschließend wurde die Schicht veröffentlicht. Dabei hat sich herausgestellt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen.
+
+<br>
 
 ## 🔍 Was mir beim Testen aufgefallen ist
 
