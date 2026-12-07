@@ -1,4 +1,6 @@
-# 🚀 Smart-Meter Field Service Dispatch Optimizer
+# 🚀 Smart-Meter Dispatch Assistant
+
+**Ausfallplanung mit Odoo**
 
 Dieser Prototyp plant Einsätze von Service-Techniker:innen im Smart-Meter-Rollout automatisch um, wenn jemand kurzfristig ausfällt.
 
@@ -10,10 +12,10 @@ Wenn ein Techniker kurzfristig ausfällt, bleiben seine Termine offen, und die D
 
 Der Prototyp verbindet Live-Daten aus Odoo mit einer Auswertung von Entfernung und Auslastung, damit die Disposition schnell entscheiden kann, wer einen offenen Einsatz übernimmt. Dabei geht das Skript in vier Schritten vor:
 
-1. Das Skript liest Ressourcen (`resource.resource`) und Schichten (`planning.slot`) aus Odoo aus und erkennt offene Einsätze, zu denen es den Kundenstandort und die benötigte Qualifikation kennt.
-2. Für alle verfügbaren Techniker:innen berechnet es die Anfahrtsdistanz mit der Haversine-Formel (Luftlinie zwischen zwei Koordinaten auf der Erdkugel, ohne Straßenverlauf und Verkehr) und berücksichtigt, wie viele Termine sie an dem Tag schon haben.
-3. Daraus entsteht ein Ranking, das die Disposition prüft, bevor die Zuweisung ins ERP zurückgeschrieben wird.
-4. Damit das Tool auch ohne laufende Odoo-Instanz funktioniert, speichert es einen anonymisierten Snapshot in `odoo_snapshot.json`.
+1. Das Skript liest Ressourcen (`resource.resource`) und Schichten (`planning.slot`) aus Odoo aus und erkennt offene Einsätze, denen noch niemand zugewiesen ist.
+2. Für alle Techniker:innen berechnet es die Anfahrtsdistanz mit der Haversine-Formel (Luftlinie zwischen zwei Koordinaten auf der Erdkugel, ohne Straßenverlauf und Verkehr) und berücksichtigt, wie viele Einsätze ihnen bereits zugewiesen sind. Die Standorte sind dafür als feste Koordinaten im Raum Köln/Bonn hinterlegt.
+3. Daraus entsteht ein Ranking, nach dem das Skript die Techniker:innen der Reihe nach anfragt und den Einsatz in Odoo als Entwurf vormerkt. Sagt jemand zu, wird die Schicht veröffentlicht. Sagen alle ab, geht der Einsatz zurück an die Disposition.
+4. Bei jeder Verbindung speichert das Skript die geladenen Daten in `odoo_snapshot.json`. Damit es auch ohne Odoo-Instanz läuft, liegt im Repo ein Snapshot mit fiktiven Testdaten.
 
 ## 📋 Test-Setup und Exploration in Odoo 20.0
 
@@ -52,7 +54,7 @@ In der Gesamtansicht sehen Disponent:innen alle Techniker:innen und ihre Einsät
 
 ### 4. Schicht veröffentlichen
 
-Anschließend wurde die Schicht veröffentlicht. Dabei hat sich herausgestellt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen.
+Anschließend wurde die Schicht veröffentlicht. Dabei hat sich herausgestellt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`2_published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen.
 
 <p>
   <img src="assets/2_mock-techniker.lukas-odoo-account-confirmation-email-received.jpg" alt="Benachrichtigung per E-Mail mit PDF-Planungsbericht" width="600"><br>
@@ -74,22 +76,26 @@ Odoo kennt im Standard nur zwei Zustände: Entweder ist eine Schicht ein unsicht
 Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. In der Praxis spielen weitere Faktoren eine Rolle, aus denen sich folgende Fragen ergeben:
 
 1. **Vorab-Check:** Lassen sich Probleme vor Ort vermeiden, wenn Kund:innen schon bei der Buchung ein Foto ihres Zählerschranks hochladen?
-2. **Erweitertes Scoring:** Wie lassen sich Auftragsart (Neubau oder Altbau), Folgetermin, Verkehr, Zeitfenster der Kund:innen und Material im Fahrzeug in das Ranking einbeziehen?
+2. **Erweitertes Scoring:** Wie lassen sich Qualifikation, Auftragsart (Neubau oder Altbau), Folgetermin, Verkehr, Zeitfenster der Kund:innen und Material im Fahrzeug in das Ranking einbeziehen?
 3. **Datenanalyse:** In welchen Regionen, zu welchen Uhrzeiten oder bei welchen Gebäudetypen kommt es laut ERP-Daten häufig zu Verspätungen?
 4. **Rückfrage statt Zuweisung:** Wie können Techniker:innen eine Umplanung erst bestätigen, bevor der Termin veröffentlicht und der Kunde informiert wird?
 
 ## 🛠️ Technik
 
 * Odoo 20.0 XML-RPC API (Planung, Außendienst)
-* Python 3 (`xmlrpc.client`, `math`, `json`, `pathlib`)
+* Python 3 (`xmlrpc.client`, `math`, `json`, `os`, `pathlib`)
 * Zugangsdaten in `.env`, ausgeschlossen über `.gitignore`
 
 ## ▶️ Starten
 
 ```bash
-git clone https://github.com
+git clone https://github.com/Sebastian-Weber/smart-meter-dispatch-optimizer.git
 cd smart-meter-dispatch-optimizer
 python optimize_dispatch.py
 ```
 
-Wer eine eigene Odoo-Instanz anbinden möchte, legt eine `.env` mit `ODOO_URL`, `ODOO_DB`, `ODOO_USER` und `ODOO_API_KEY` an. Ohne diese Datei läuft das Skript mit dem Snapshot.
+Das Skript fragt im Terminal für jeden Kandidaten ab, ob er den Einsatz annimmt (`j`) oder ablehnt (`n`), und simuliert so die Rückfrage.
+
+Ohne `.env` läuft es mit dem Snapshot. Wer eine eigene Odoo-Instanz anbinden möchte, legt eine `.env` mit `ODOO_URL`, `ODOO_DB`, `ODOO_USER` und `ODOO_API_KEY` an. In diesem Fall schreibt das Skript die Zuweisungen direkt in die Instanz zurück.
+
+Mit `python fetch_odoo.py` lässt sich vorab prüfen, ob die Verbindung steht. Das Skript liest nur die Schichten aus und verändert nichts.
