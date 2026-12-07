@@ -55,7 +55,7 @@ Für Lukas wurde ein eigener Benutzerzugang angelegt, per E-Mail eingeladen und 
   <em>Gesamtansicht der Disposition mit geöffnetem Chat an Lukas</em>
 </p>
 
-In der Gesamtansicht sieht die Disposition alle Techniker:innen und ihre Einsätze. Über den integrierten Chat kann sie Lukas direkt anschreiben, eine Rückfrage zu einem bestimmten Einsatz ist damit aber nicht verknüpft.
+In der Gesamtansicht sehen Disponent:innen alle Techniker:innen und ihre Einsätze. Über den integrierten Chat können sie Lukas direkt anschreiben, eine Rückfrage zu einem bestimmten Einsatz ist damit aber nicht verknüpft.
 
 <br>
 
