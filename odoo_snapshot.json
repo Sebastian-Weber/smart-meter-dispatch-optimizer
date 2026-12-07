@@ -26,6 +26,21 @@
       "state": "1_draft"
     },
     {
+      "id": 8,
+      "resource_ids": [],
+      "partner_id": [
+        16,
+        "Familie Lindner (Köln-Deutz)"
+      ],
+      "role_id": [
+        1,
+        "Smart-Meter-Installation"
+      ],
+      "start_datetime": "2026-12-08 07:00:00",
+      "end_datetime": "2026-12-08 09:00:00",
+      "state": "1_draft"
+    },
+    {
       "id": 2,
       "resource_ids": [
         2
@@ -35,23 +50,6 @@
       "start_datetime": "2026-12-07 09:00:00",
       "end_datetime": "2026-12-07 11:00:00",
       "state": "1_draft"
-    },
-    {
-      "id": 4,
-      "resource_ids": [
-        3
-      ],
-      "partner_id": [
-        16,
-        "Familie Lindner (Köln-Deutz)"
-      ],
-      "role_id": [
-        1,
-        "Smart-Meter-Installation"
-      ],
-      "start_datetime": "2026-12-07 07:00:00",
-      "end_datetime": "2026-12-07 09:00:00",
-      "state": "2_published"
     },
     {
       "id": 1,

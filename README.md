@@ -63,13 +63,83 @@ Anschließend wurde die Schicht veröffentlicht. Dabei hat sich herausgestellt, 
 
 <br>
 
-### 5. Ausfall simulieren und Skript ausführen
+## 🔄 Ablauf: Vom Anruf bis zur Zusage
 
-Um einen kurzfristigen Ausfall nachzustellen, wurde Lukas aus dem Einsatz bei Familie Lindner (Köln-Deutz) herausgenommen, sodass der Einsatz wieder offen war. Anschließend wurde `optimize_dispatch.py` gestartet. Das Skript erstellt ein Ranking der Techniker:innen und fragt sie der Reihe nach an. Im Terminal lässt sich simulieren, ob jemand zusagt oder absagt.
+Der folgende Durchlauf zeigt einen vollständigen Fall, von der Terminvereinbarung mit der Kundin bis zur Zusage eines Technikers. Die Antworten der Techniker:innen werden dabei im Terminal simuliert.
+
+### 1. Ausgangslage
+
+Lukas, Max und Sarah haben bereits je einen Einsatz in der Woche, offene Schichten gibt es keine.
 
 <p>
-  <img src="assets/5_mock-dispatch-assistant-terminal-ranking.jpg" alt="Terminalausgabe mit Ranking und Anfrage an die Techniker:innen" width="600"><br>
-  <em>Ranking nach Entfernung und Auslastung, Absage von Lukas und Zusage von Max</em>
+  <img src="assets/flow_01_planning-initial-state.png" alt="Planungsansicht vor dem neuen Termin" width="600"><br>
+  <em>Planung nach Ressource mit leerer Zeile "Offene Schichten"</em>
+</p>
+
+<br>
+
+### 2. Termin anlegen
+
+Nach einem Telefonat mit Familie Lindner wurde ein Termin für Dienstag, 08.12.2026, von 08:00 bis 10:00 Uhr mit der Rolle Smart-Meter-Installation angelegt. Eine Person wurde bewusst noch nicht eingetragen, und der Termin wurde als Entwurf gespeichert.
+
+<p>
+  <img src="assets/flow_02_dispatcher-creates-appointment.png" alt="Formular für den neuen Termin bei Familie Lindner" width="600"><br>
+  <em>Neuer Termin mit Kunde, Zeitfenster und Rolle, aber ohne Ressource</em>
+</p>
+
+<br>
+
+### 3. Offene Schicht
+
+Der Termin erscheint am Dienstag in der Zeile "Offene Schichten" und wartet darauf, verteilt zu werden.
+
+<p>
+  <img src="assets/flow_03_open-shift-in-planning.png" alt="Offene Schicht am Dienstag in der Planung" width="600"><br>
+  <em>Termin bei Familie Lindner als offene Schicht</em>
+</p>
+
+<br>
+
+### 4. Daten aus Odoo auslesen
+
+Mit `fetch_odoo.py` lässt sich prüfen, welche Daten das Skript aus Odoo bekommt. Beim Termin für Familie Lindner ist `resource_ids` leer, er gilt deshalb als offen.
+
+<p>
+  <img src="assets/flow_04_fetch-odoo-terminal.jpg" alt="Terminalausgabe von fetch_odoo.py" width="600"><br>
+  <em>Alle Einsätze, wie sie über die XML-RPC API ankommen</em>
+</p>
+
+<br>
+
+### 5. Ranking und erste Anfrage
+
+`optimize_dispatch.py` bewertet alle Techniker:innen nach Entfernung und Auslastung. Lukas liegt mit 2,2 km Anfahrt vorn und wird zuerst angefragt. In Odoo wird der Termin für ihn als Entwurf vorgemerkt, sodass er ihn noch nicht sieht.
+
+<p>
+  <img src="assets/flow_05_dispatch-request-lukas.png" alt="Terminalausgabe mit Ranking und Anfrage an Lukas" width="600"><br>
+  <em>Vorschlag und Anfrage an Lukas, das Skript wartet auf seine Antwort</em>
+</p>
+
+<br>
+
+### 6. Absage und Zusage
+
+Lukas sagt ab, deshalb geht die Anfrage automatisch an Max als Nächsten im Ranking. Max sagt zu, und das Skript veröffentlicht den Termin in Odoo.
+
+<p>
+  <img src="assets/flow_06_max-accepts-terminal.png" alt="Terminalausgabe mit Absage von Lukas und Zusage von Max" width="600"><br>
+  <em>Lukas sagt ab, Max übernimmt den Einsatz</em>
+</p>
+
+<br>
+
+### 7. Ergebnis in Odoo
+
+Nach dem Neuladen steht der Termin veröffentlicht bei Max am Dienstag. Seine verfügbaren Stunden sind von 40 auf 38 gesunken.
+
+<p>
+  <img src="assets/flow_07_shift-assigned-max.png" alt="Planungsansicht mit dem Termin bei Max" width="600"><br>
+  <em>Termin bei Familie Lindner ist jetzt Max zugewiesen und veröffentlicht</em>
 </p>
 
 <br>

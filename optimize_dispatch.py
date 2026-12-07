@@ -3,7 +3,7 @@
 # Auslastung und fragt sie der Reihe nach an, ob sie den Einsatz übernehmen.
 # Die Antworten werden im Terminal simuliert (j = ja, n = nein).
 
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import math
 import os
@@ -42,6 +42,70 @@ REGION_COORDS = {
     "Köln-Ehrenfeld": (50.9485, 6.9178),
     "Bonn": (50.7374, 7.0982),
 }
+
+# --- Darstellung im Terminal -------------------------------------------
+
+# Farben für das Terminal (ANSI-Codes). Unter Windows schaltet os.system("")
+# die Farbunterstützung in der Konsole ein.
+if os.name == "nt":
+  os.system("")
+BOLD, DIM, GREEN, RED, YELLOW, RESET = (
+    "\033[1m", "\033[2m", "\033[32m", "\033[31m", "\033[33m", "\033[0m"
+)
+
+WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+
+def heading(text):
+  # Abschnittsüberschrift in Großbuchstaben und fett
+  print(f"\n{BOLD}{text.upper()}{RESET}")
+
+
+def short_name(name):
+  # "Lukas (Techniker)" -> "Lukas"
+  return name.split(" (")[0]
+
+
+def customer_label(name):
+  # "Familie Lindner (Köln-Deutz)" -> "Familie Lindner, Köln-Deutz"
+  return name.replace(" (", ", ").rstrip(")")
+
+
+def km(value):
+  # 2.2 -> "2,2 km"
+  return f"{value:.1f}".replace(".", ",") + " km"
+
+
+def to_local(odoo_value):
+  # Odoo speichert Zeiten in UTC. Hier wird in die Ortszeit des Rechners
+  # umgerechnet. Hat der Einsatz keinen Termin, kommt None zurück.
+  if not odoo_value:
+    return None
+  utc = datetime.strptime(odoo_value, "%Y-%m-%d %H:%M:%S")
+  return utc.replace(tzinfo=timezone.utc).astimezone()
+
+
+def time_window(slot, short=False):
+  # Lesbares Zeitfenster, z. B. "Di, 08.12.2026, 08:00 bis 10:00 Uhr"
+  start = to_local(slot["start_datetime"])
+  end = to_local(slot["end_datetime"])
+  if not start or not end:
+    return None
+  day = WEEKDAYS[start.weekday()]
+  date = start.strftime("%d.%m.") if short else start.strftime("%d.%m.%Y")
+  return f"{day}, {date}, {start:%H:%M} bis {end:%H:%M} Uhr"
+
+
+def ask_yes_no(question):
+  # Fragt so lange nach, bis j oder n eingegeben wird
+  while True:
+    answer = input(f"  {question} [j/n]: ").strip().lower()
+    if answer in ("j", "n"):
+      return answer == "j"
+    print(f"  {DIM}Bitte j für ja oder n für nein eingeben.{RESET}")
+
+
+# --- Berechnung ----------------------------------------------------------
 
 def calculate_distance_km(coord1, coord2):
   # Berechnet die Luftlinie zwischen zwei Koordinaten in Kilometern
@@ -113,12 +177,15 @@ def run_optimizer(auto_assign_in_odoo=False):
     (Path(__file__).parent / "odoo_snapshot.json").write_text(
         json.dumps(snapshot, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    print("📡 Live-Daten aus Odoo geladen & Snapshot gespeichert.\n")
+    source_info = "Daten live aus Odoo geladen, Snapshot aktualisiert"
 
   except Exception as e:
     # Keine Verbindung möglich (z. B. keine .env vorhanden):
     # dann die gespeicherten Daten aus odoo_snapshot.json verwenden
-    print(f"⚠️ Nutze lokalen Snapshot (Offline-Modus): {e}\n")
+    source_info = (
+        "Keine Verbindung zu Odoo, es werden die gespeicherten Testdaten"
+        " aus odoo_snapshot.json verwendet"
+    )
     snapshot = json.loads(
         (Path(__file__).parent / "odoo_snapshot.json").read_text(
             encoding="utf-8"
@@ -164,14 +231,28 @@ def run_optimizer(auto_assign_in_odoo=False):
           tech_profiles[r_id]["assigned_slots"].append(slot)
 
   # Überblick im Terminal ausgeben
-  print(f"👷 Aktive Techniker im Feld: {len(tech_profiles)}")
+  # Kopfzeile mit Hinweis, woher die Daten stammen
+  print(f"\n{BOLD}Smart-Meter Dispatch Assistant{RESET}")
+  print(f"{DIM}{source_info}{RESET}")
+
+  # Team mit Standort und Anzahl der zugewiesenen Einsätze
+  heading("Team")
   for t in tech_profiles.values():
+    count = len(t["assigned_slots"])
+    label = "Einsatz" if count == 1 else "Einsätze"
     print(
-        f"   - {t['name']} (Standort: {t['base_location']}) |"
-        f" Geplante Einsätze: {len(t['assigned_slots'])}"
+        f"  {short_name(t['name']):<9}{t['base_location']:<18}{count} {label}"
     )
 
-  print(f"\n🚨 Offene / Ungeplante Einsätze: {len(open_slots)}")
+  if not open_slots:
+    heading("Keine offenen Einsätze")
+    print("  Alle Einsätze sind zugewiesen, es gibt nichts umzuplanen.\n")
+    return
+
+  heading(
+      "1 offener Einsatz" if len(open_slots) == 1
+      else f"{len(open_slots)} offene Einsätze"
+  )
 
   # 3. Jeden offenen Einsatz einzeln bearbeiten
   for open_slot in open_slots:
@@ -183,13 +264,11 @@ def run_optimizer(auto_assign_in_odoo=False):
         else "Unbekannter Kunde"
     )
     role_name = open_slot["role_id"][1] if open_slot["role_id"] else "Standard"
+    window = time_window(open_slot)
+    print(f"  {BOLD}{customer_label(customer_name)}{RESET}")
     print(
-        f"\n👉 Analysiere Einsatz ID #{open_slot['id']}: {customer_name}"
-        f" [{role_name}]"
-    )
-    print(
-        f"   Zeitfenster: {open_slot['start_datetime']} bis"
-        f" {open_slot['end_datetime']}"
+        f"  {role_name} am {window}" if window
+        else f"  {role_name}, Termin noch offen"
     )
 
     # Zielort bestimmen (Fallback Köln-Deutz)
@@ -222,13 +301,18 @@ def run_optimizer(auto_assign_in_odoo=False):
     candidates.sort(key=lambda x: x["score"])
 
     # Ranking im Terminal ausgeben
-    print("\n   📊 Entscheidungs-Matrix (UX Decision Support):")
+    # Vorschlag als Tabelle, beste Person zuerst
+    heading("Vorschlag")
+    print(f"  {DIM}#  Name     Anfahrt   Einsätze   Wert{RESET}")
     for rank, c in enumerate(candidates, 1):
+      score = f"{c['score']:.1f}".replace(".", ",")
       print(
-          f"      #{rank} {c['name']} ({c['base']}) -> Anfahrt:"
-          f" {c['distance_km']} km | Aktuelle Einsätze: {c['current_jobs']} |"
-          f" Score: {c['score']}"
+          f"  {rank}  {short_name(c['name']):<8}{km(c['distance_km']):>8}"
+          f"{c['current_jobs']:>11}{score:>7}"
       )
+    print(
+        f"  {DIM}Wert = Anfahrt in km + 5 je Einsatz, niedrigster zuerst{RESET}"
+    )
 
     # Interaktive UX-Simulation: Was passiert bei Annahme vs. Ablehnung?
     # Die Kandidaten werden in der Reihenfolge des Rankings angefragt,
@@ -236,17 +320,20 @@ def run_optimizer(auto_assign_in_odoo=False):
     assigned = False
     for rank, candidate in enumerate(candidates, 1):
       # So könnte die Anfrage auf dem Handy der Person aussehen
-      print(
-          f"\n   📱 UX-WORKFLOW (Stufe {rank} – 1-Klick-Anfrage an"
-          f" {candidate['name']}):"
-      )
-      print(
-          f"      Push-Nachricht: 'Hi {candidate['name'].split()[0]},"
-          f" Notfall-Einsatz bei {customer_name} ({candidate['distance_km']} km"
-          f" entfernt) am {open_slot['start_datetime'][:10]} ("
-          f"{open_slot['start_datetime'][11:16]}-"
-          f"{open_slot['end_datetime'][11:16]} Uhr). Kannst du übernehmen?'"
-      )
+      # So könnte die Anfrage auf dem Handy der Person aussehen
+      first = short_name(candidate["name"])
+      heading(f"Anfrage {rank} von {len(candidates)} an {first}")
+      when = time_window(open_slot, short=True)
+      if when:
+        # "Di, 08.12., 08:00 bis 10:00 Uhr" -> "am Di, 08.12., von 08:00 ..."
+        day_date, hours = when.rsplit(", ", 1)
+        when_text = f"am {day_date}, von {hours}"
+      else:
+        when_text = "zu einem noch offenen Termin"
+      place = customer_label(customer_name).replace(", ", " in ")
+      print(f'  "Hallo {first}, kannst Du {when_text}')
+      print(f"   eine {role_name} bei {place} übernehmen?")
+      print(f'   Die Anfahrt beträgt etwa {km(candidate["distance_km"])}."')
 
       # Vormerkung als Entwurf ('1_draft') in Odoo schreiben
       # Die Schicht wird der angefragten Person zugewiesen, bleibt aber ein
@@ -273,28 +360,16 @@ def run_optimizer(auto_assign_in_odoo=False):
             ],
         )
         print(
-            f"      🔄 Odoo-Status: Vorgemerkt für {candidate['name']} als"
-            " Entwurf ('1_draft')."
+            f"  {DIM}In Odoo als Entwurf vorgemerkt, für {first} noch nicht"
+            f" sichtbar.{RESET}"
         )
 
       # Simuliere Reaktion des Technikers im Terminal
       # Hier tippt man j (annehmen) oder n (ablehnen) ein
-      choice = (
-          input(
-              f"      👉 Reaktion von {candidate['name']} simulieren ([j] ="
-              " ✅ Annehmen / [n] = ❌ Ablehnen): "
-          )
-          .strip()
-          .lower()
-      )
-
-      if choice == "j":
+      print()
+      if ask_yes_no(f"Sagt {first} zu?"):
         # Zusage: Einsatz ist vergeben, Kunde wird informiert
-        print(f"\n   🎉 {candidate['name']} hat den Einsatz ANGENOMMEN!")
-        print(
-            f"      -> Automatische Kunden-Info an {customer_name}: 'Ihr"
-            f" Techniker {candidate['name']} ist bestätigt.'"
-        )
+        print(f"  {GREEN}✓ {first} hat zugesagt.{RESET}")
         if auto_assign_in_odoo and URL:
           # Herausfinden, welche Status-Werte es in Odoo für Schichten gibt,
           # um den Wert für "veröffentlicht" zu finden
@@ -334,29 +409,39 @@ def run_optimizer(auto_assign_in_odoo=False):
               ],
           )
           print(
-              f"      ✅ ODOO LIVE-UPDATE: Einsatz #{open_slot['id']} steht"
-              f" jetzt als VERÖFFENTLICHT ('{published_state}') bei"
-              f" {candidate['name']}!"
+              f"    Der Einsatz ist in Odoo veröffentlicht, und {first} bekommt"
+              " eine E-Mail mit dem Planungsbericht."
           )
-          print(
-              "      📧 Odoo-Benachrichtigung & PDF-Planungsbericht"
-              f" verknüpft mit Test-Account: {candidate['email']}"
-          )
+        else:
+          print(f"    {DIM}Simulation: In Odoo wurde nichts geändert.{RESET}")
+        print(
+            f"    Info an {customer_label(customer_name).split(', ')[0]}"
+            f" (simuliert): Ihr Termin wird von {first} übernommen."
+        )
+        print()
         assigned = True
         break  # Einsatz ist vergeben, niemand weiteres wird angefragt
       else:
         # Absage: weiter mit der nächsten Person im Ranking
-        print(
-            f"      ⚠️ {candidate['name']} hat ABGELEHNT. Eskaliere automatisch"
-            " an nächsten Kandidaten..."
-        )
+        print(f"  {RED}✗ {first} hat abgesagt.{RESET}", end="")
+        if rank < len(candidates):
+          nxt = short_name(candidates[rank]["name"])
+          print(f" Weiter mit {nxt}.")
+        else:
+          print()
 
     # Haben alle abgesagt, geht der Einsatz zurück an die Disposition
     if not assigned:
+      heading("Zurück an die Disposition")
       print(
-          "\n   🚨 ESKALATION AN DISPOSITION: Alle Kandidaten haben abgelehnt"
-          " – manuelle Umplanung mit Kunden nötig!"
+          f"  {YELLOW}Niemand hat zugesagt.{RESET} Der Einsatz muss manuell"
+          " geplant und mit dem Kunden abgestimmt werden."
       )
+      if auto_assign_in_odoo and URL:
+        print(
+            "  In Odoo ist er als 'Manuelle Klärung nötig' markiert."
+        )
+      print()
       if auto_assign_in_odoo and URL:
         # Zuweisung in Odoo wieder entfernen und Schicht markieren.
         # (5, 0, 0) heißt in Odoo: alle zugewiesenen Personen entfernen.
