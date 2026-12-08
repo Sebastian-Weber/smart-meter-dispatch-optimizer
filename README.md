@@ -118,6 +118,9 @@ Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. 
 2. **Erweitertes Scoring:** Wie lassen sich Qualifikation, Auftragsart (Neubau oder Altbau), Folgetermin, Verkehr, Zeitfenster der Kund:innen und Material im Fahrzeug in das Ranking einbeziehen?
 3. **Datenanalyse:** In welchen Regionen, zu welchen Uhrzeiten oder bei welchen Gebäudetypen kommt es laut ERP-Daten häufig zu Verspätungen?
 4. **Rückfrage statt Zuweisung:** Wie können Techniker:innen eine Umplanung erst bestätigen, bevor der Termin veröffentlicht und der Kunde informiert wird?
+5. **Forecasting & Kapazitätsplanung:** Wie lassen sich historische Auftrags-, Sales- und Einsatzdaten aus dem ERP nutzen, um regionale Nachfrage-Spitzen, Ausfallwahrscheinlichkeiten und den Hardware-Bedarf mehrere Wochen im Voraus zu prognostizieren, sodass Pufferzeiten und Kapazitäten geplant werden können, bevor Engpässe entstehen?
+
+
 
 ## 🛠️ Technik
 
