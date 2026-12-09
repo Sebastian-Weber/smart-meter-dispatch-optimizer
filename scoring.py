@@ -225,6 +225,11 @@ def evaluate(tech, slot, role_name, customer_name):
           f"{', '.join(missing)} fehlt im Fahrzeug, Umweg übers Lager"
       )
 
+  # Fahrzeit für die Anfrage an die Techniker:in: Der Umweg übers Lager ist
+  # schon eingerechnet, damit die Nachricht nur eine Zahl nennen muss.
+  result["arrival_min"] = minutes + (
+      MISSING_MATERIAL_MINUTES if result["missing_material"] else 0
+  )
   result["score"] = score
   return result
 

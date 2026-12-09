@@ -1,6 +1,7 @@
 # Verbindungstest: Dieses Skript meldet sich bei Odoo an und gibt alle
 # Schichten aus der Planung im Terminal aus. Es liest nur und ändert nichts.
 
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -70,8 +71,24 @@ if uid:
       {"fields": valid_fields},
   )
 
+  # Odoo liefert Zeiten in UTC. Damit man sie mit der Planung vergleichen
+  # kann, kommen Start und Ende zusätzlich in Ortszeit dazu. Die Originalwerte
+  # bleiben unverändert, so sieht man weiterhin, was die API liefert.
+  def to_local(value):
+    if not value:
+      return None
+    utc = datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
+    return f"{utc.replace(tzinfo=timezone.utc).astimezone():%d.%m.%Y %H:%M}"
+
+  for slot in slots:
+    if "start_datetime" in slot:
+      slot["start_ortszeit"] = to_local(slot["start_datetime"])
+    if "end_datetime" in slot:
+      slot["end_ortszeit"] = to_local(slot["end_datetime"])
+
   # Ergebnis lesbar im Terminal ausgeben
-  print(f"📋 Gefundene Einsätze in Odoo: {len(slots)}\n")
+  print(f"📋 Gefundene Einsätze in Odoo: {len(slots)}")
+  print("   start/end_datetime in UTC, start/end_ortszeit wie in der Planung\n")
   print(json.dumps(slots, indent=2, ensure_ascii=False))
 else:
   # Anmeldung hat nicht geklappt, z. B. falscher API-Schlüssel

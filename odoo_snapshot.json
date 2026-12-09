@@ -15,18 +15,7 @@
   ],
   "slots": [
     {
-      "id": 3,
-      "resource_ids": [
-        3
-      ],
-      "partner_id": false,
-      "role_id": false,
-      "start_datetime": "2026-12-08 08:00:00",
-      "end_datetime": "2026-12-08 10:00:00",
-      "state": "1_draft"
-    },
-    {
-      "id": 8,
+      "id": 9,
       "resource_ids": [],
       "partner_id": [
         16,
@@ -36,8 +25,19 @@
         1,
         "Smart-Meter-Installation"
       ],
-      "start_datetime": "2026-12-08 07:00:00",
-      "end_datetime": "2026-12-08 09:00:00",
+      "start_datetime": "2026-12-08 09:00:00",
+      "end_datetime": "2026-12-08 11:00:00",
+      "state": "2_published"
+    },
+    {
+      "id": 3,
+      "resource_ids": [
+        3
+      ],
+      "partner_id": false,
+      "role_id": false,
+      "start_datetime": "2026-12-08 08:00:00",
+      "end_datetime": "2026-12-08 10:00:00",
       "state": "1_draft"
     },
     {

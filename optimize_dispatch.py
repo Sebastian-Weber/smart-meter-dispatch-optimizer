@@ -6,6 +6,7 @@
 from datetime import datetime, timezone
 import json
 import os
+import sys
 from pathlib import Path
 import xmlrpc.client
 
@@ -92,7 +93,10 @@ def time_window(slot, short=False):
 def ask_yes_no(question):
   # Fragt so lange nach, bis j oder n eingegeben wird
   while True:
-    answer = input(f"  {question} [j/n]: ").strip().lower()
+    # print + stdin.readline statt input(): In Git Bash unter Windows hat
+    # input() bei der ersten Abfrage die Zeile falsch neu gezeichnet.
+    print(f"  {question} [j/n]: ", end="", flush=True)
+    answer = sys.stdin.readline().strip().lower()
     if answer in ("j", "n"):
       return answer == "j"
     print(f"  {DIM}Bitte j für ja oder n für nein eingeben.{RESET}")
@@ -285,16 +289,12 @@ def run_optimizer(auto_assign_in_odoo=False):
       place = customer_label(customer_name).replace(", ", " in ")
       print(f'  "Hallo {first}, kannst Du {when_text}')
       print(f"   eine {role_name} bei {place} übernehmen?")
-      travel = (
-          f'Die Anfahrt beträgt etwa {km(candidate["distance_km"])}'
-          f' (ca. {candidate["travel_min"]} Min.).'
-      )
-      if candidate["missing_material"]:
-        stuff = " und ".join(candidate["missing_material"])
-        print(f"   {travel}")
-        print(f'   Bitte vorher im Lager abholen: {stuff}."')
-      else:
-        print(f'   {travel}"')
+      # Die Anfrage enthält nur, was für Ja oder Nein nötig ist: wann, wo,
+      # was und wie lange die Anfahrt dauert. Ein Umweg übers Lager ist in
+      # der Fahrzeit enthalten. Details wie das Material folgen erst nach der
+      # Zusage, damit niemand unterwegs Informationen lesen muss, die er für
+      # die Entscheidung nicht braucht.
+      print(f'   Anfahrt ca. {candidate["arrival_min"]} Min."')
 
       # Vormerkung als Entwurf ('1_draft') in Odoo schreiben
       # Die Schicht wird der angefragten Person zugewiesen, bleibt aber ein
@@ -331,6 +331,11 @@ def run_optimizer(auto_assign_in_odoo=False):
       if ask_yes_no(f"Sagt {first} zu?"):
         # Zusage: Einsatz ist vergeben, Kunde wird informiert
         print(f"  {GREEN}✓ {first} hat zugesagt.{RESET}")
+        # Erst nach der Zusage: Details, die für die Vorbereitung zählen
+        if candidate["missing_material"]:
+          stuff = " und ".join(candidate["missing_material"])
+          print(f'    Nachricht an {first}: "Danke! Bitte vorher im Lager'
+                f' abholen: {stuff}."')
         if auto_assign_in_odoo and URL:
           # Herausfinden, welche Status-Werte es in Odoo für Schichten gibt,
           # um den Wert für "veröffentlicht" zu finden
