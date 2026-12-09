@@ -39,11 +39,9 @@ Die **erweiterte Version (v2.0)** lagert die Bewertung in `scoring.py` aus. Wer 
 
 In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn mit der Qualifikation `Smart-Meter-Installation` angelegt, für Lukas zusätzlich ein eigener Benutzerzugang. Beim Testen hat sich gezeigt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`2_published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen. Über den integrierten Chat lassen sich Techniker:innen zwar direkt anschreiben, eine Rückfrage zu einem bestimmten Einsatz ist damit aber nicht verknüpft.
 
-## 🔄 Ablauf: Vom Anruf bis zur Zusage
+## 🔄 Ablauf: Vom Anruf bis zum offenen Einsatz
 
-Der folgende Durchlauf zeigt einen vollständigen Fall, von der Terminvereinbarung mit der Kundin bis zur Zusage eines Technikers. Die Antworten der Techniker:innen werden dabei im Terminal simuliert.
-
-Die Screenshots stammen aus der **Basisversion (v1.0)**. In v2.0 wird Lukas nicht angefragt, weil sich laut Snapshot sein Einsatz am Dienstag (09:00 bis 11:00 Uhr) mit dem Termin bei Familie Lindner überschneidet. Als Erster wird dann Max angefragt, mit dem Hinweis, dass ihm ein Smart-Meter-Gateway im Fahrzeug fehlt.
+Der folgende Durchlauf zeigt, wie ein Termin in Odoo entsteht und als offener Einsatz beim Skript ankommt.
 
 ### 1. Ausgangslage
 
@@ -89,36 +87,9 @@ Mit `fetch_odoo.py` lässt sich prüfen, welche Daten das Skript aus Odoo bekomm
 
 <br>
 
-### 5. Ranking und erste Anfrage
+Anschließend bewertet `optimize_dispatch.py` alle Techniker:innen und fragt sie der Reihe nach an. Lukas wird in v2.0 nicht angefragt, weil sich laut Snapshot sein Einsatz am Dienstag (09:00 bis 11:00 Uhr) mit dem Termin bei Familie Lindner überschneidet. Als Erster wird Max angefragt, mit dem Hinweis, dass ihm ein Smart-Meter-Gateway im Fahrzeug fehlt.
 
-`optimize_dispatch.py` bewertet alle Techniker:innen nach Entfernung und Auslastung. Lukas liegt mit 2,2 km Anfahrt vorn und wird zuerst angefragt. In Odoo wird der Termin für ihn als Entwurf vorgemerkt, sodass er ihn noch nicht sieht.
-
-<p>
-  <img src="assets/flow_05_dispatch-request-lukas.png" alt="Terminalausgabe mit Ranking und Anfrage an Lukas" width="600"><br>
-  <em>Vorschlag und Anfrage an Lukas, das Skript wartet auf seine Antwort</em>
-</p>
-
-<br>
-
-### 6. Absage und Zusage
-
-Lukas sagt ab, deshalb geht die Anfrage automatisch an Max als Nächsten im Ranking. Max sagt zu, und das Skript veröffentlicht den Termin in Odoo.
-
-<p>
-  <img src="assets/flow_06_max-accepts-terminal.png" alt="Terminalausgabe mit Absage von Lukas und Zusage von Max" width="600"><br>
-  <em>Lukas sagt ab, Max übernimmt den Einsatz</em>
-</p>
-
-<br>
-
-### 7. Ergebnis in Odoo
-
-Nach dem Neuladen steht der Termin veröffentlicht bei Max am Dienstag. Seine verfügbaren Stunden sind von 40 auf 38 gesunken.
-
-<p>
-  <img src="assets/flow_07_shift-assigned-max.png" alt="Planungsansicht mit dem Termin bei Max" width="600"><br>
-  <em>Termin bei Familie Lindner ist jetzt Max zugewiesen und veröffentlicht</em>
-</p>
+Der vollständige Durchlauf bis zur Zusage ist mit Screenshots für die Basisversion v1.0 auf dem Branch `basic-version` dokumentiert.
 
 <br>
 
