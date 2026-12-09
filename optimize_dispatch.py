@@ -1,14 +1,15 @@
-# Dispatch Optimizer: Dieses Skript sucht offene Einsätze in der
-# Odoo-Planung, bewertet alle Techniker:innen nach Entfernung und
-# Auslastung und fragt sie der Reihe nach an, ob sie den Einsatz übernehmen.
+# Dispatch Assistant: Dieses Skript sucht offene Einsätze in der
+# Odoo-Planung, bewertet alle Techniker:innen (siehe scoring.py) und fragt
+# sie der Reihe nach an, ob sie den Einsatz übernehmen.
 # Die Antworten werden im Terminal simuliert (j = ja, n = nein).
 
 from datetime import datetime, timezone
 import json
-import math
 import os
 from pathlib import Path
 import xmlrpc.client
+
+from scoring import MINUTES_PER_JOB_SAME_DAY, build_profile, rank
 
 # 1. .env laden
 # Die Zugangsdaten stehen in einer .env-Datei neben dem Skript, damit sie
@@ -32,16 +33,6 @@ API_KEY = os.getenv("ODOO_API_KEY")  # API-Schlüssel statt Passwort
 TEST_TECH_LUKAS_EMAIL = os.getenv(
     "TEST_TECH_LUKAS_EMAIL", "lukas.test@example.com"
 )
-
-# Geodaten-Mapping für realistische Distanz-Optimierung (Raum Köln/NRW)
-# Feste Koordinaten (Breitengrad, Längengrad) für einige Orte. Odoo liefert
-# im Test keine Koordinaten, deshalb sind sie hier hinterlegt.
-REGION_COORDS = {
-    "Köln-Deutz": (50.9355, 6.9735),
-    "Köln-Kalk": (50.9380, 7.0050),
-    "Köln-Ehrenfeld": (50.9485, 6.9178),
-    "Bonn": (50.7374, 7.0982),
-}
 
 # --- Darstellung im Terminal -------------------------------------------
 
@@ -104,24 +95,6 @@ def ask_yes_no(question):
       return answer == "j"
     print(f"  {DIM}Bitte j für ja oder n für nein eingeben.{RESET}")
 
-
-# --- Berechnung ----------------------------------------------------------
-
-def calculate_distance_km(coord1, coord2):
-  # Berechnet die Luftlinie zwischen zwei Koordinaten in Kilometern
-  # (Haversine-Formel). Straßen und Verkehr spielen dabei keine Rolle.
-  R = 6371.0  # Erdradius in km
-  # Grad in Bogenmaß umrechnen, weil die Winkelfunktionen das brauchen
-  lat1, lon1 = math.radians(coord1[0]), math.radians(coord1[1])
-  lat2, lon2 = math.radians(coord2[0]), math.radians(coord2[1])
-  # Unterschied zwischen den beiden Punkten
-  dlat, dlon = lat2 - lat1, lon2 - lon1
-  a = (
-      math.sin(dlat / 2) ** 2
-      + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-  )
-  # Ergebnis auf eine Nachkommastelle runden
-  return round(R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 1)
 
 def run_optimizer(auto_assign_in_odoo=False):
   # Hauptablauf. Ist auto_assign_in_odoo True, schreibt das Skript die
@@ -194,29 +167,18 @@ def run_optimizer(auto_assign_in_odoo=False):
     resources = snapshot["resources"]
     slots = snapshot["slots"]
 
-  # Techniker-Profil mit Start-Standort & Test-Account-Info anreichern
-  # Odoo liefert keinen Standort. Deshalb bekommt jede Person der Reihe nach
-  # einen der drei Orte zugewiesen.
-  base_locations = ["Köln-Kalk", "Köln-Ehrenfeld", "Bonn"]
+  # Techniker-Profile aus Odoo-Ressourcen und Stammdaten (scoring.py)
   tech_profiles = {}
   for idx, res in enumerate(resources):
-    loc = base_locations[idx % len(base_locations)]
+    profile = build_profile(res, idx)
     # Verknüpft den angelegten Odoo-Test-User für Lukas
     # Alle anderen bekommen eine Beispieladresse wie max@example.com
-    test_email = (
+    profile["email"] = (
         TEST_TECH_LUKAS_EMAIL
         if "Lukas" in res["name"]
         else f"{res['name'].split()[0].lower()}@example.com"
     )
-    # Pro Person ein "Profil" mit allen Angaben, die später gebraucht werden
-    tech_profiles[res["id"]] = {
-        "id": res["id"],
-        "name": res["name"],
-        "base_location": loc,
-        "coords": REGION_COORDS[loc],
-        "email": test_email,
-        "assigned_slots": [],  # wird gleich mit ihren Einsätzen gefüllt
-    }
+    tech_profiles[res["id"]] = profile
 
   # Bestehende Schichten den Technikern zuordnen & offene Schichten finden
   # Hat eine Schicht keine Person zugewiesen, gilt sie als offen.
@@ -271,58 +233,46 @@ def run_optimizer(auto_assign_in_odoo=False):
         else f"  {role_name}, Termin noch offen"
     )
 
-    # Zielort bestimmen (Fallback Köln-Deutz)
-    # Steht ein bekannter Ort im Kundennamen, z. B. "(Köln-Deutz)", werden
-    # dessen Koordinaten genommen. Sonst gilt Köln-Deutz.
-    target_coords = REGION_COORDS["Köln-Deutz"]
-    for region, coords in REGION_COORDS.items():
-      if region in customer_name:
-        target_coords = coords
-
-    # Kandidaten bewerten (Auslastung + Entfernung)
-    # Score = Entfernung in km + 5 Punkte pro bereits zugewiesenem Einsatz.
-    # Je niedriger der Score, desto besser passt die Person.
-    candidates = []
-    for tech in tech_profiles.values():
-      dist_km = calculate_distance_km(tech["coords"], target_coords)
-      workload = len(tech["assigned_slots"])
-      score = round(dist_km + (workload * 5.0), 1)
-      candidates.append({
-          "id": tech["id"],
-          "name": tech["name"],
-          "base": tech["base_location"],
-          "email": tech["email"],
-          "distance_km": dist_km,
-          "current_jobs": workload,
-          "score": score,
-      })
-
-    # Nach Score sortieren: der beste Kandidat steht vorn
-    candidates.sort(key=lambda x: x["score"])
-
-    # Ranking im Terminal ausgeben
-    # Vorschlag als Tabelle, beste Person zuerst
-    heading("Vorschlag")
-    print(f"  {DIM}#  Name     Anfahrt   Einsätze   Wert{RESET}")
-    for rank, c in enumerate(candidates, 1):
-      score = f"{c['score']:.1f}".replace(".", ",")
-      print(
-          f"  {rank}  {short_name(c['name']):<8}{km(c['distance_km']):>8}"
-          f"{c['current_jobs']:>11}{score:>7}"
-      )
-    print(
-        f"  {DIM}Wert = Anfahrt in km + 5 je Einsatz, niedrigster zuerst{RESET}"
+    # Alle Personen bewerten (Details in scoring.py)
+    candidates, excluded = rank(
+        tech_profiles.values(), open_slot, role_name, customer_name
     )
+
+    # Ranking im Terminal ausgeben, beste Person zuerst
+    heading("Vorschlag")
+    if candidates:
+      print(f"  {DIM}#  Name     Anfahrt   Fahrzeit   Einsätze   Wert{RESET}")
+      for pos, c in enumerate(candidates, 1):
+        print(
+            f"  {pos}  {short_name(c['name']):<8}{km(c['distance_km']):>8}"
+            f"{str(c['travel_min']) + ' Min.':>11}{c['jobs_same_day']:>11}"
+            f"{c['score']:>7}"
+        )
+        for note in c["notes"]:
+          print(f"     {YELLOW}! {note}{RESET}")
+      rush = " im Berufsverkehr" if candidates[0]["rush_hour"] else ""
+      print(
+          f"  {DIM}Wert = Fahrzeit{rush} + {MINUTES_PER_JOB_SAME_DAY} Min. je Einsatz am selben Tag"
+          f" + Aufschläge, niedrigster zuerst{RESET}"
+      )
+    else:
+      print("  Niemand erfüllt die Voraussetzungen.")
+
+    # Wer nicht infrage kommt, wird mit Grund angezeigt
+    if excluded:
+      heading("Nicht verfügbar")
+      for e in excluded:
+        print(f"  {short_name(e['name']):<9}{DIM}{e['excluded']}{RESET}")
 
     # Interaktive UX-Simulation: Was passiert bei Annahme vs. Ablehnung?
     # Die Kandidaten werden in der Reihenfolge des Rankings angefragt,
     # bis jemand zusagt.
     assigned = False
-    for rank, candidate in enumerate(candidates, 1):
+    for pos, candidate in enumerate(candidates, 1):
       # So könnte die Anfrage auf dem Handy der Person aussehen
       # So könnte die Anfrage auf dem Handy der Person aussehen
       first = short_name(candidate["name"])
-      heading(f"Anfrage {rank} von {len(candidates)} an {first}")
+      heading(f"Anfrage {pos} von {len(candidates)} an {first}")
       when = time_window(open_slot, short=True)
       if when:
         # "Di, 08.12., 08:00 bis 10:00 Uhr" -> "am Di, 08.12., von 08:00 ..."
@@ -333,7 +283,16 @@ def run_optimizer(auto_assign_in_odoo=False):
       place = customer_label(customer_name).replace(", ", " in ")
       print(f'  "Hallo {first}, kannst Du {when_text}')
       print(f"   eine {role_name} bei {place} übernehmen?")
-      print(f'   Die Anfahrt beträgt etwa {km(candidate["distance_km"])}."')
+      travel = (
+          f'Die Anfahrt beträgt etwa {km(candidate["distance_km"])}'
+          f' (ca. {candidate["travel_min"]} Min.).'
+      )
+      if candidate["missing_material"]:
+        stuff = " und ".join(candidate["missing_material"])
+        print(f"   {travel}")
+        print(f'   Bitte vorher im Lager abholen: {stuff}."')
+      else:
+        print(f'   {travel}"')
 
       # Vormerkung als Entwurf ('1_draft') in Odoo schreiben
       # Die Schicht wird der angefragten Person zugewiesen, bleibt aber ein
@@ -424,8 +383,8 @@ def run_optimizer(auto_assign_in_odoo=False):
       else:
         # Absage: weiter mit der nächsten Person im Ranking
         print(f"  {RED}✗ {first} hat abgesagt.{RESET}", end="")
-        if rank < len(candidates):
-          nxt = short_name(candidates[rank]["name"])
+        if pos < len(candidates):
+          nxt = short_name(candidates[pos]["name"])
           print(f" Weiter mit {nxt}.")
         else:
           print()

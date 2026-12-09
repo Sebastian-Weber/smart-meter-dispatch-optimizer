@@ -13,9 +13,27 @@ Wenn ein Techniker kurzfristig ausfällt, bleiben seine Termine offen, und die D
 Der Prototyp verbindet Live-Daten aus Odoo mit einer Auswertung von Entfernung und Auslastung, damit die Disposition schnell entscheiden kann, wer einen offenen Einsatz übernimmt. Dabei geht das Skript in vier Schritten vor:
 
 1. Das Skript liest Ressourcen (`resource.resource`) und Schichten (`planning.slot`) aus Odoo aus und erkennt offene Einsätze, denen noch niemand zugewiesen ist.
-2. Für alle Techniker:innen berechnet es die Anfahrtsdistanz mit der Haversine-Formel (Luftlinie zwischen zwei Koordinaten auf der Erdkugel, ohne Straßenverlauf und Verkehr) und berücksichtigt, wie viele Einsätze ihnen bereits zugewiesen sind. Die Standorte sind dafür als feste Koordinaten im Raum Köln/Bonn hinterlegt.
+2. Es bewertet alle Techniker:innen für den offenen Einsatz. Welche Kriterien dabei einfließen, hängt von der Version ab (siehe unten).
 3. Daraus entsteht ein Ranking, nach dem das Skript die Techniker:innen der Reihe nach anfragt und den Einsatz in Odoo als Entwurf vormerkt. Sagt jemand zu, wird die Schicht veröffentlicht. Sagen alle ab, geht der Einsatz zurück an die Disposition.
 4. Bei jeder Verbindung speichert das Skript die geladenen Daten in `odoo_snapshot.json`. Damit es auch ohne Odoo-Instanz läuft, liegt im Repo ein Snapshot mit fiktiven Testdaten.
+
+## 🌿 Basisversion und erweiterte Version
+
+Der Prototyp liegt in zwei Versionen vor:
+
+| | Basisversion | Erweiterte Version |
+|---|---|---|
+| Branch | `basic-version` | `main` |
+| Entfernung | Luftlinie in km (Haversine-Formel) | geschätzte Fahrzeit in Minuten, mit Umwegfaktor 1,3 für den Straßenverlauf und Faktor 1,5 im Berufsverkehr |
+| Auslastung | +5 je zugewiesenem Einsatz | +20 Min. je weiterem Einsatz am selben Tag |
+| Qualifikation | wird nicht geprüft | Ausschluss, wenn die Qualifikation für die Auftragsart fehlt |
+| Zeitkonflikt | wird nicht geprüft | Ausschluss bei Überschneidung, +15 Min. bei weniger als 30 Min. Puffer zum Nachbartermin |
+| Material im Fahrzeug | wird nicht geprüft | +30 Min. für den Umweg übers Lager, Hinweis in der Anfrage |
+| Ausgabe | Ranking aller Techniker:innen | Ranking plus Liste "Nicht verfügbar" mit Begründung |
+
+Die **Basisversion** zeigt den Kern der Idee: offene Einsätze erkennen, ein einfaches Ranking bilden und die Techniker:innen der Reihe nach anfragen.
+
+Die **erweiterte Version** lagert die Bewertung in `scoring.py` aus. Wer die Qualifikation für die Auftragsart nicht hat oder zur selben Zeit schon einen Einsatz hat, wird mit Begründung ausgeschlossen. Standorte, Qualifikationen und Fahrzeugbestand sind dafür als fiktive Stammdaten im Raum Köln/Bonn hinterlegt, weil die Odoo-Testinstanz diese Angaben nicht liefert.
 
 ## 📋 Test-Setup in Odoo 20.0
 
@@ -24,6 +42,8 @@ In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn mit 
 ## 🔄 Ablauf: Vom Anruf bis zur Zusage
 
 Der folgende Durchlauf zeigt einen vollständigen Fall, von der Terminvereinbarung mit der Kundin bis zur Zusage eines Technikers. Die Antworten der Techniker:innen werden dabei im Terminal simuliert.
+
+Die Screenshots stammen aus der **Basisversion**. In der erweiterten Version wird Lukas nicht angefragt, weil sich laut Snapshot sein Einsatz am Dienstag (09:00 bis 11:00 Uhr) mit dem Termin bei Familie Lindner überschneidet. Als Erster wird dann Max angefragt, mit dem Hinweis, dass ihm ein Smart-Meter-Gateway im Fahrzeug fehlt.
 
 ### 1. Ausgangslage
 
@@ -115,7 +135,7 @@ Odoo kennt im Standard nur zwei Zustände: Entweder ist eine Schicht ein unsicht
 Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. In der Praxis spielen weitere Faktoren eine Rolle, aus denen sich folgende Fragen ergeben:
 
 1. **Vorab-Check:** Lassen sich Probleme vor Ort vermeiden, wenn Kund:innen schon bei der Buchung ein Foto ihres Zählerschranks hochladen?
-2. **Erweitertes Scoring:** Wie lassen sich Qualifikation, Auftragsart (Neubau oder Altbau), Folgetermin, Verkehr, Zeitfenster der Kund:innen und Material im Fahrzeug in das Ranking einbeziehen?
+2. **Erweitertes Scoring (umgesetzt):** Qualifikation je Auftragsart, Zeitkonflikte, Puffer zum Folgetermin, Berufsverkehr und Material im Fahrzeug fließen inzwischen in das Ranking ein. Offen ist noch eine echte Routenberechnung statt der Schätzung über die Luftlinie.
 3. **Datenanalyse:** In welchen Regionen, zu welchen Uhrzeiten oder bei welchen Gebäudetypen kommt es laut ERP-Daten häufig zu Verspätungen?
 4. **Rückfrage statt Zuweisung:** Wie können Techniker:innen eine Umplanung erst bestätigen, bevor der Termin veröffentlicht und der Kunde informiert wird?
 5. **Forecasting & Kapazitätsplanung:** Wie lassen sich historische Auftrags-, Sales- und Einsatzdaten aus dem ERP nutzen, um regionale Nachfrage-Spitzen, Ausfallwahrscheinlichkeiten und den Hardware-Bedarf mehrere Wochen im Voraus zu prognostizieren, sodass Pufferzeiten und Kapazitäten geplant werden können, bevor Engpässe entstehen?
@@ -125,7 +145,7 @@ Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. 
 ## 🛠️ Technik
 
 * Odoo 20.0 XML-RPC API (Planung, Außendienst)
-* Python 3 (`xmlrpc.client`, `math`, `json`, `os`, `pathlib`)
+* Python 3 (`xmlrpc.client`, `math`, `json`, `os`, `pathlib`, `datetime`)
 * Zugangsdaten in `.env`, ausgeschlossen über `.gitignore`
 
 ## ▶️ Starten
@@ -133,6 +153,13 @@ Der Prototyp berücksichtigt bisher nur zwei Kriterien: Distanz und Auslastung. 
 ```bash
 git clone https://github.com/Sebastian-Weber/smart-meter-dispatch-optimizer.git
 cd smart-meter-dispatch-optimizer
+python optimize_dispatch.py
+```
+
+Damit startet die erweiterte Version. Für die Basisversion vorher den Branch wechseln:
+
+```bash
+git checkout basic-version
 python optimize_dispatch.py
 ```
 
