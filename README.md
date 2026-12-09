@@ -1,4 +1,4 @@
-# 🚀 Dispatch Assistant
+# 🚀 Dispatch Assistant v1.0
 
 **Terminausfallplanung mit Odoo**
 

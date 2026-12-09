@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 import xmlrpc.client
 
+VERSION = "v1.0"
+
 # 1. .env laden
 # Die Zugangsdaten stehen in einer .env-Datei neben dem Skript, damit sie
 # nicht im Code und nicht auf GitHub landen. Jede Zeile hat die Form
@@ -232,7 +234,7 @@ def run_optimizer(auto_assign_in_odoo=False):
 
   # Überblick im Terminal ausgeben
   # Kopfzeile mit Hinweis, woher die Daten stammen
-  print(f"\n{BOLD}Smart-Meter Dispatch Assistant{RESET}")
+  print(f"\n{BOLD}Smart-Meter Dispatch Assistant {VERSION}{RESET}")
   print(f"{DIM}{source_info}{RESET}")
 
   # Team mit Standort und Anzahl der zugewiesenen Einsätze
