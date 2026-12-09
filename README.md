@@ -28,7 +28,7 @@ Der Prototyp liegt in zwei Versionen vor:
 | Auslastung | +5 je zugewiesenem Einsatz | +20 Min. je weiterem Einsatz am selben Tag |
 | Qualifikation | wird nicht geprüft | Ausschluss, wenn die Qualifikation für die Auftragsart fehlt |
 | Zeitkonflikt | wird nicht geprüft | Ausschluss bei Überschneidung, +15 Min. bei weniger als 30 Min. Puffer zum Nachbartermin |
-| Material im Fahrzeug | wird nicht geprüft | +30 Min. für den Umweg übers Lager, Hinweis in der Anfrage |
+| Material im Fahrzeug | wird nicht geprüft | +30 Min. für den Umweg übers Lager, Hinweis für die Disposition, Lagerhinweis an die Techniker:in erst nach der Zusage |
 | Ausgabe | Ranking aller Techniker:innen | Ranking plus Liste "Nicht verfügbar" mit Begründung |
 
 Die **Basisversion (v1.0)** zeigt den Kern der Idee: offene Einsätze erkennen, ein einfaches Ranking bilden und die Techniker:innen der Reihe nach anfragen.
@@ -39,9 +39,11 @@ Die **erweiterte Version (v2.0)** lagert die Bewertung in `scoring.py` aus. Wer 
 
 In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn mit der Qualifikation `Smart-Meter-Installation` angelegt, für Lukas zusätzlich ein eigener Benutzerzugang. Beim Testen hat sich gezeigt, dass Entwürfe (`1_draft`) für Techniker:innen unsichtbar bleiben, während veröffentlichte Schichten (`2_published`) im Kalender erscheinen und automatisch eine E-Mail mit PDF-Bericht auslösen. Über den integrierten Chat lassen sich Techniker:innen zwar direkt anschreiben, eine Rückfrage zu einem bestimmten Einsatz ist damit aber nicht verknüpft.
 
-## 🔄 Ablauf: Vom Anruf bis zum offenen Einsatz
+## 🔄 Ablauf in v1.0: Vom Anruf bis zur Zusage
 
-Der folgende Durchlauf zeigt, wie ein Termin in Odoo entsteht und als offener Einsatz beim Skript ankommt.
+Der folgende Durchlauf zeigt einen vollständigen Fall, von der Terminvereinbarung mit der Kundin bis zur Zusage eines Technikers. Die Antworten der Techniker:innen werden dabei im Terminal simuliert.
+
+Die Screenshots stammen aus der **Basisversion (v1.0)**. In v2.0 wird Lukas nicht angefragt, weil sich laut Snapshot sein Einsatz am Dienstag (09:00 bis 11:00 Uhr) mit dem Termin bei Familie Lindner überschneidet. Wie der Ablauf in v2.0 aussieht, zeigt der Abschnitt danach.
 
 ### 1. Ausgangslage
 
@@ -87,9 +89,84 @@ Mit `fetch_odoo.py` lässt sich prüfen, welche Daten das Skript aus Odoo bekomm
 
 <br>
 
-Anschließend bewertet `optimize_dispatch.py` alle Techniker:innen und fragt sie der Reihe nach an. Lukas wird in v2.0 nicht angefragt, weil sich laut Snapshot sein Einsatz am Dienstag (09:00 bis 11:00 Uhr) mit dem Termin bei Familie Lindner überschneidet. Als Erster wird Max angefragt, mit dem Hinweis, dass ihm ein Smart-Meter-Gateway im Fahrzeug fehlt.
+### 5. Ranking und erste Anfrage
 
-Der vollständige Durchlauf bis zur Zusage ist mit Screenshots für die Basisversion v1.0 auf dem Branch `basic-version` dokumentiert.
+`optimize_dispatch.py` bewertet alle Techniker:innen nach Entfernung und Auslastung. Lukas liegt mit 2,2 km Anfahrt vorn und wird zuerst angefragt. In Odoo wird der Termin für ihn als Entwurf vorgemerkt, sodass er ihn noch nicht sieht.
+
+<p>
+  <img src="assets/flow_05_dispatch-request-lukas.png" alt="Terminalausgabe mit Ranking und Anfrage an Lukas" width="600"><br>
+  <em>Vorschlag und Anfrage an Lukas, das Skript wartet auf seine Antwort</em>
+</p>
+
+<br>
+
+### 6. Absage und Zusage
+
+Lukas sagt ab, deshalb geht die Anfrage automatisch an Max als Nächsten im Ranking. Max sagt zu, und das Skript veröffentlicht den Termin in Odoo.
+
+<p>
+  <img src="assets/flow_06_max-accepts-terminal.png" alt="Terminalausgabe mit Absage von Lukas und Zusage von Max" width="600"><br>
+  <em>Lukas sagt ab, Max übernimmt den Einsatz</em>
+</p>
+
+<br>
+
+### 7. Ergebnis in Odoo
+
+Nach dem Neuladen steht der Termin veröffentlicht bei Max am Dienstag. Seine verfügbaren Stunden sind von 40 auf 38 gesunken.
+
+<p>
+  <img src="assets/flow_07_shift-assigned-max.png" alt="Planungsansicht mit dem Termin bei Max" width="600"><br>
+  <em>Termin bei Familie Lindner ist jetzt Max zugewiesen und veröffentlicht</em>
+</p>
+
+<br>
+
+## 🔄 Ablauf in v2.0: Ausschluss, Absage und Weitergabe
+
+Termin anlegen und Daten auslesen laufen wie in v1.0. Der Termin bei Familie Lindner liegt diesmal am Dienstag, 08.12.2026, von 10:00 bis 12:00 Uhr.
+
+### 1. Ausgangslage
+
+Der Termin steht in "Offene Schichten". Lukas hat am selben Tag bereits einen Einsatz von 09:00 bis 11:00 Uhr, der sich mit dem Termin überschneidet.
+
+<p>
+  <img src="assets/flow_v2_04_open-shift-lukas-busy.png" alt="Offene Schicht am Dienstag und Einsatz von Lukas am selben Tag" width="600"><br>
+  <em>Offener Termin bei Familie Lindner, darunter der Einsatz von Lukas</em>
+</p>
+
+<br>
+
+### 2. Bewertung und erste Anfrage
+
+Lukas steht unter "Nicht verfügbar", weil er zur selben Zeit schon einen Einsatz hat. Max liegt mit 11 Min. Fahrzeit vorn, obwohl ihm ein Smart-Meter-Gateway im Fahrzeug fehlt. Den Umweg übers Lager rechnet das Skript mit 30 Min. ein. Diesen Hinweis sieht nur die Disposition. Die Anfrage an Max nennt nur Zeit, Ort, Auftrag und die Fahrzeit von ca. 41 Min., in der der Umweg schon enthalten ist.
+
+<p>
+  <img src="assets/flow_v2_05_ranking-request-max.png" alt="Terminalausgabe mit Vorschlag, Nicht verfügbar und Anfrage an Max" width="600"><br>
+  <em>Vorschlag mit Max und Sarah, Lukas mit Begründung ausgeschlossen</em>
+</p>
+
+<br>
+
+### 3. Absage und Weitergabe
+
+Max sagt ab, das Skript fragt Sarah an. Sie hat mit 62 Min. die längste Anfahrt, ist aber verfügbar und hat alles Material dabei. Sie sagt zu, und der Einsatz wird in Odoo veröffentlicht.
+
+<p>
+  <img src="assets/flow_v2_06_max-declines-sarah-accepts.png" alt="Terminalausgabe mit Absage von Max und Zusage von Sarah" width="600"><br>
+  <em>Absage von Max, Weitergabe an Sarah und Zusage</em>
+</p>
+
+<br>
+
+### 4. Ergebnis in Odoo
+
+Der Einsatz steht jetzt in der Zeile von Sarah, die Zeile "Offene Schichten" ist leer.
+
+<p>
+  <img src="assets/flow_v2_07_shift-assigned-sarah.png" alt="Planung mit dem Einsatz bei Sarah" width="600"><br>
+  <em>Einsatz bei Familie Lindner ist Sarah zugewiesen</em>
+</p>
 
 <br>
 
@@ -100,6 +177,14 @@ Odoo kennt im Standard nur zwei Zustände: Entweder ist eine Schicht ein unsicht
 * Wie sieht ihr Ablauf zwischen zwei Einsätzen aus, und wie viel Zeit und Empfang haben sie dann?
 * Über welchen Kanal bekommen sie Rückfragen am liebsten, per Anruf, im Odoo-Chat, über einen Messenger oder als Push-Nachricht?
 * Wie viel Mitsprache wünschen sie sich, und ab wann ist eine direkte Zuweisung für alle einfacher?
+
+In v2.0 habe ich zuerst alle Informationen in die Anfrage gepackt, also auch den Hinweis, dass Max das Gateway im Lager abholen muss. Beim Durchspielen fiel auf, dass Max diese Information für seine Entscheidung nicht braucht. Wenn er gerade installiert oder fährt, belastet ihn jedes zusätzliche Detail, und wenn er absagt, hat er es umsonst gelesen. Deshalb sind die Informationen jetzt nach Empfänger getrennt:
+
+| Empfänger | Bekommt |
+|---|---|
+| Disposition | vollständiges Ranking mit Wert, "Nicht verfügbar" mit Begründung, Hinweise wie fehlendes Material |
+| Techniker:in, Anfrage | wann, wo, was und die Fahrzeit, in die ein Umweg übers Lager schon eingerechnet ist |
+| Techniker:in, nach der Zusage | was vorher im Lager abzuholen ist |
 
 ## 🔭 Ausblick
 
