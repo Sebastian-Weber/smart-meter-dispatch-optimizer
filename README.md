@@ -1,4 +1,4 @@
-# 🚀 Smart-Meter Dispatch Assistant
+# 🚀 Dispatch Assistant
 
 **Terminausfallplanung mit Odoo**
 
