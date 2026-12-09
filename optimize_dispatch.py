@@ -9,6 +9,8 @@ import os
 from pathlib import Path
 import xmlrpc.client
 
+VERSION = "v2.0"
+
 from scoring import MINUTES_PER_JOB_SAME_DAY, build_profile, rank
 
 # 1. .env laden
@@ -194,7 +196,7 @@ def run_optimizer(auto_assign_in_odoo=False):
 
   # Überblick im Terminal ausgeben
   # Kopfzeile mit Hinweis, woher die Daten stammen
-  print(f"\n{BOLD}Smart-Meter Dispatch Assistant{RESET}")
+  print(f"\n{BOLD}Smart-Meter Dispatch Assistant {VERSION}{RESET}")
   print(f"{DIM}{source_info}{RESET}")
 
   # Team mit Standort und Anzahl der zugewiesenen Einsätze

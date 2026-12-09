@@ -1,4 +1,4 @@
-# 🚀 Dispatch Assistant
+# 🚀 Dispatch Assistant v2.0
 
 **Terminausfallplanung mit Odoo**
 
@@ -17,11 +17,11 @@ Der Prototyp verbindet Live-Daten aus Odoo mit einer Auswertung von Entfernung u
 3. Daraus entsteht ein Ranking, nach dem das Skript die Techniker:innen der Reihe nach anfragt und den Einsatz in Odoo als Entwurf vormerkt. Sagt jemand zu, wird die Schicht veröffentlicht. Sagen alle ab, geht der Einsatz zurück an die Disposition.
 4. Bei jeder Verbindung speichert das Skript die geladenen Daten in `odoo_snapshot.json`. Damit es auch ohne Odoo-Instanz läuft, liegt im Repo ein Snapshot mit fiktiven Testdaten.
 
-## 🌿 Basisversion und erweiterte Version
+## 🌿 Versionen
 
 Der Prototyp liegt in zwei Versionen vor:
 
-| | Basisversion | Erweiterte Version |
+| | v1.0 Basisversion | v2.0 Erweiterte Version |
 |---|---|---|
 | Branch | `basic-version` | `main` |
 | Entfernung | Luftlinie in km (Haversine-Formel) | geschätzte Fahrzeit in Minuten, mit Umwegfaktor 1,3 für den Straßenverlauf und Faktor 1,5 im Berufsverkehr |
@@ -31,9 +31,9 @@ Der Prototyp liegt in zwei Versionen vor:
 | Material im Fahrzeug | wird nicht geprüft | +30 Min. für den Umweg übers Lager, Hinweis in der Anfrage |
 | Ausgabe | Ranking aller Techniker:innen | Ranking plus Liste "Nicht verfügbar" mit Begründung |
 
-Die **Basisversion** zeigt den Kern der Idee: offene Einsätze erkennen, ein einfaches Ranking bilden und die Techniker:innen der Reihe nach anfragen.
+Die **Basisversion (v1.0)** zeigt den Kern der Idee: offene Einsätze erkennen, ein einfaches Ranking bilden und die Techniker:innen der Reihe nach anfragen.
 
-Die **erweiterte Version** lagert die Bewertung in `scoring.py` aus. Wer die Qualifikation für die Auftragsart nicht hat oder zur selben Zeit schon einen Einsatz hat, wird mit Begründung ausgeschlossen. Standorte, Qualifikationen und Fahrzeugbestand sind dafür als fiktive Stammdaten im Raum Köln/Bonn hinterlegt, weil die Odoo-Testinstanz diese Angaben nicht liefert.
+Die **erweiterte Version (v2.0)** lagert die Bewertung in `scoring.py` aus. Wer die Qualifikation für die Auftragsart nicht hat oder zur selben Zeit schon einen Einsatz hat, wird mit Begründung ausgeschlossen. Standorte, Qualifikationen und Fahrzeugbestand sind dafür als fiktive Stammdaten im Raum Köln/Bonn hinterlegt, weil die Odoo-Testinstanz diese Angaben nicht liefert.
 
 ## 📋 Test-Setup in Odoo 20.0
 
@@ -43,7 +43,7 @@ In einer Testinstanz wurden drei fiktive Techniker:innen im Raum Köln/Bonn mit 
 
 Der folgende Durchlauf zeigt einen vollständigen Fall, von der Terminvereinbarung mit der Kundin bis zur Zusage eines Technikers. Die Antworten der Techniker:innen werden dabei im Terminal simuliert.
 
-Die Screenshots stammen aus der **Basisversion**. In der erweiterten Version wird Lukas nicht angefragt, weil sich laut Snapshot sein Einsatz am Dienstag (09:00 bis 11:00 Uhr) mit dem Termin bei Familie Lindner überschneidet. Als Erster wird dann Max angefragt, mit dem Hinweis, dass ihm ein Smart-Meter-Gateway im Fahrzeug fehlt.
+Die Screenshots stammen aus der **Basisversion (v1.0)**. In v2.0 wird Lukas nicht angefragt, weil sich laut Snapshot sein Einsatz am Dienstag (09:00 bis 11:00 Uhr) mit dem Termin bei Familie Lindner überschneidet. Als Erster wird dann Max angefragt, mit dem Hinweis, dass ihm ein Smart-Meter-Gateway im Fahrzeug fehlt.
 
 ### 1. Ausgangslage
 
@@ -156,7 +156,7 @@ cd smart-meter-dispatch-optimizer
 python optimize_dispatch.py
 ```
 
-Damit startet die erweiterte Version. Für die Basisversion vorher den Branch wechseln:
+Damit startet v2.0. Für die Basisversion v1.0 vorher den Branch wechseln:
 
 ```bash
 git checkout basic-version
